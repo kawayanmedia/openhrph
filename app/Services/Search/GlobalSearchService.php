@@ -87,6 +87,7 @@ final class GlobalSearchService
             ['label' => 'Country and statutory settings', 'description' => 'Jurisdiction and statutory defaults', 'url' => "/{$path}/settings/statutory"],
             ['label' => 'Sector settings', 'description' => 'Government or private policies', 'url' => "/{$path}/settings/sector"],
             ['label' => 'Leave settings', 'description' => 'Leave policies and balances', 'url' => "/{$path}/settings/leave"],
+            ['label' => 'Features', 'description' => 'Turn HR modules on or off', 'url' => "/{$path}/settings/features"],
         ];
 
         if ($user->can('create', Company::class)) {

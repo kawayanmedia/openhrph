@@ -143,6 +143,7 @@ return [
         ],
 
         [
+            'module' => 'recruitment',
             'label' => 'Recruitment',
             'icon' => 'briefcase',
             'can' => 'employees',
@@ -161,6 +162,7 @@ return [
         ],
 
         [
+            'module' => 'employment',
             'label' => 'Employment',
             'icon' => 'identification',
             'can' => 'employees',
@@ -177,6 +179,7 @@ return [
         ],
 
         [
+            'module' => 'separation',
             'label' => 'Separation',
             'icon' => 'arrow-right-on-rectangle',
             'can' => 'employees',
@@ -190,6 +193,7 @@ return [
         ],
 
         [
+            'module' => 'workforce',
             'label' => 'Workforce',
             'icon' => 'clock',
             'can' => 'employees',
@@ -200,6 +204,7 @@ return [
         ],
 
         [
+            'module' => 'performance',
             'label' => 'Performance',
             'icon' => 'chart-bar',
             'can' => 'employees',
@@ -213,6 +218,7 @@ return [
         ],
 
         [
+            'module' => 'learning',
             'label' => 'Learning',
             'icon' => 'academic-cap',
             'can' => 'employees',
@@ -225,6 +231,7 @@ return [
         ],
 
         [
+            'module' => 'retirement',
             'label' => 'Retirement',
             'icon' => 'arrow-right-on-rectangle',
             'can' => 'employees',
@@ -237,6 +244,7 @@ return [
         ],
 
         [
+            'module' => 'compliance',
             'label' => 'Compliance',
             'icon' => 'shield-check',
             'can' => 'employees',
@@ -269,6 +277,7 @@ return [
                         ['type' => 'resource', 'key' => 'company-bank', 'label' => 'Payroll Accounts', 'can' => 'general_settings'],
                         ['type' => 'link', 'url' => '/imports', 'label' => 'Data Import'],
                         ['type' => 'link', 'url' => '/settings/sector', 'label' => 'Sector Settings', 'can' => 'general_settings'],
+                        ['type' => 'link', 'url' => '/settings/features', 'label' => 'Features', 'can' => 'general_settings'],
                         ['type' => 'resource', 'key' => 'office', 'label' => 'Office'],
                         ['type' => 'resource', 'key' => 'department', 'label' => 'Department'],
                         ['type' => 'resource', 'key' => 'announcement', 'label' => 'Announcement', 'can' => 'announcements'],

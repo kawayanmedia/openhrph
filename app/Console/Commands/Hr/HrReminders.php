@@ -3,6 +3,7 @@
 namespace App\Console\Commands\Hr;
 
 use App\Console\Concerns\RunsForTenants;
+use App\Enums\HrModule;
 use App\Models\ComplianceRule;
 use App\Models\Document;
 use App\Models\EmployeeCertification;
@@ -17,6 +18,7 @@ use App\Notifications\Hr\DocumentExpiringNotification;
 use App\Notifications\Hr\RetirementReminderNotification;
 use App\Notifications\Hr\WorkflowTaskAssignedNotification;
 use App\Services\Documents\DocumentService;
+use App\Support\Features\ModuleFlags;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Console\Command;
 use Illuminate\Support\Collection;
@@ -113,6 +115,10 @@ class HrReminders extends Command
 
     protected function remindExpiringCertifications(): int
     {
+        if (! app(ModuleFlags::class)->enabled(HrModule::Learning)) {
+            return 0;
+        }
+
         $certifications = EmployeeCertification::query()
             ->with('employee')
             ->where('status', EmployeeCertification::STATUS_ACTIVE)
@@ -143,6 +149,10 @@ class HrReminders extends Command
 
     protected function remindRetirementCases(): int
     {
+        if (! app(ModuleFlags::class)->enabled(HrModule::Retirement)) {
+            return 0;
+        }
+
         $cases = RetirementCase::query()
             ->with('employee')
             ->whereIn('status', [RetirementCase::STATUS_APPLIED, RetirementCase::STATUS_APPROVED])
@@ -167,6 +177,10 @@ class HrReminders extends Command
 
     protected function remindExternalClaims(): int
     {
+        if (! app(ModuleFlags::class)->enabled(HrModule::Retirement)) {
+            return 0;
+        }
+
         $claims = ExternalClaimTracking::query()
             ->with('retirementCase.employee')
             ->whereIn('status', [
@@ -197,6 +211,10 @@ class HrReminders extends Command
 
     protected function remindComplianceRules(): int
     {
+        if (! app(ModuleFlags::class)->enabled(HrModule::Compliance)) {
+            return 0;
+        }
+
         $rules = ComplianceRule::query()
             ->where('status', ComplianceRule::STATUS_APPROVED)
             ->whereNotNull('effective_until')

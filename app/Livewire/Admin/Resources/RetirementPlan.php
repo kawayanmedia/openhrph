@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Resources;
 
+use App\Enums\HrModule;
 use App\Livewire\Admin\Fields\Boolean;
 use App\Livewire\Admin\Fields\Date;
 use App\Livewire\Admin\Fields\ID;
@@ -23,6 +24,8 @@ class RetirementPlan extends Resource
     public static int $priority = 92;
 
     public static string $group = 'Retirement';
+
+    public static ?HrModule $module = HrModule::Retirement;
 
     public static array $search = ['name', 'sector', 'plan_type'];
 

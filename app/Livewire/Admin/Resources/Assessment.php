@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Resources;
 
+use App\Enums\HrModule;
 use App\Livewire\Admin\Fields\BelongsTo;
 use App\Livewire\Admin\Fields\DateTime;
 use App\Livewire\Admin\Fields\ID;
@@ -21,6 +22,8 @@ class Assessment extends Resource
     public static int $priority = 56;
 
     public static string $group = 'Recruitment';
+
+    public static ?HrModule $module = HrModule::Recruitment;
 
     public static ?string $sector = 'Private';
 

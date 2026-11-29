@@ -2,7 +2,9 @@
 
 namespace App\Livewire\Admin\Support;
 
+use App\Enums\HrModule;
 use App\Sectors\SectorManager;
+use App\Support\Features\ModuleFlags;
 use App\Support\Installation\Installation;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -26,6 +28,10 @@ class Navigation
     protected static function normalizeSection(array $section): ?array
     {
         if (! static::canSee($section['can'] ?? null, $section['sector'] ?? $section['sectors'] ?? null, $section['jurisdiction'] ?? null)) {
+            return null;
+        }
+
+        if (! static::moduleAllows($section['module'] ?? null)) {
             return null;
         }
 
@@ -64,6 +70,10 @@ class Navigation
                     return null;
                 }
 
+                if (! static::moduleAllows($group['module'] ?? null)) {
+                    return null;
+                }
+
                 $group['items'] = collect($group['items'] ?? [])
                     ->map(fn (array $item) => static::normalizeItem($item))
                     ->filter()
@@ -95,6 +105,10 @@ class Navigation
             return null;
         }
 
+        if (! static::moduleAllows($item['module'] ?? null)) {
+            return null;
+        }
+
         $path = trim(config('admin.path'), '/');
 
         $url = match ($item['type'] ?? null) {
@@ -104,13 +118,21 @@ class Navigation
             default => $item['url'] ?? '#',
         };
 
+        $resourceClass = ($item['type'] ?? null) === 'resource'
+            ? ResourceRegistry::find((string) ($item['key'] ?? ''))
+            : null;
+
+        $resourceModule = $resourceClass === null ? null : $resourceClass::$module;
+
+        if ($resourceModule !== null && ! static::moduleAllows($resourceModule->value)) {
+            return null;
+        }
+
         $label = $item['label'] ?? null;
 
         if ($label === null && ($item['type'] ?? null) === 'resource') {
-            $class = ResourceRegistry::find((string) ($item['key'] ?? ''));
-
-            $label = $class
-                ? $class::pluralLabel()
+            $label = $resourceClass
+                ? $resourceClass::pluralLabel()
                 : Str::title(Str::replace('-', ' ', (string) ($item['key'] ?? '')));
         }
 
@@ -173,6 +195,21 @@ class Navigation
         }
 
         return ! empty($user->groupForTenant()?->permissions[$permission]);
+    }
+
+    /**
+     * A menu section, group or item tagged with a module is hidden when the
+     * installation has switched that module off.
+     */
+    protected static function moduleAllows(?string $module): bool
+    {
+        if ($module === null || $module === '') {
+            return true;
+        }
+
+        $resolved = HrModule::tryFrom($module);
+
+        return $resolved === null || app(ModuleFlags::class)->enabled($resolved);
     }
 
     /**

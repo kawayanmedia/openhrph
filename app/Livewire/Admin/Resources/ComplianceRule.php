@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Resources;
 
+use App\Enums\HrModule;
 use App\Livewire\Admin\Actions\Compliance\RegisterComplianceRule;
 use App\Livewire\Admin\Fields\Badge;
 use App\Livewire\Admin\Fields\BelongsTo;
@@ -22,6 +23,8 @@ class ComplianceRule extends Resource
     public static int $priority = 96;
 
     public static string $group = 'Compliance';
+
+    public static ?HrModule $module = HrModule::Compliance;
 
     public static array $with = ['source'];
 

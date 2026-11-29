@@ -41,7 +41,9 @@
         Forgot your password? Contact your HR administrator.
     </p>
 
-    <div class="mt-6 border-t border-slate-200 pt-4 text-center dark:border-navy-800">
-        <a href="{{ route('portal.jobs') }}" wire:navigate class="text-sm font-medium text-teal-700 hover:underline dark:text-teal-300">View job opportunities</a>
-    </div>
+    @if (app(\App\Support\Features\ModuleFlags::class)->enabled(\App\Enums\HrModule::Recruitment))
+        <div class="mt-6 border-t border-slate-200 pt-4 text-center dark:border-navy-800">
+            <a href="{{ route('portal.jobs') }}" wire:navigate class="text-sm font-medium text-teal-700 hover:underline dark:text-teal-300">View job opportunities</a>
+        </div>
+    @endif
 </div>

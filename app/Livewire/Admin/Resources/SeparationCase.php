@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Resources;
 
+use App\Enums\HrModule;
 use App\Livewire\Admin\Actions\PrivateSector\RecordFinalSettlement;
 use App\Livewire\Admin\Actions\PrivateSector\TransitionSeparation;
 use App\Livewire\Admin\Fields\Badge;
@@ -25,6 +26,8 @@ class SeparationCase extends Resource
     public static int $priority = 70;
 
     public static string $group = 'Separation';
+
+    public static ?HrModule $module = HrModule::Separation;
 
     public static ?string $sector = 'Private';
 

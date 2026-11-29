@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Resources;
 
+use App\Enums\HrModule;
 use App\Livewire\Admin\Fields\Badge;
 use App\Livewire\Admin\Fields\BelongsTo;
 use App\Livewire\Admin\Fields\DateTime;
@@ -23,6 +24,8 @@ class ScreeningResult extends Resource
     public static int $priority = 53;
 
     public static string $group = 'Recruitment';
+
+    public static ?HrModule $module = HrModule::Recruitment;
 
     public static ?string $sector = 'Private';
 

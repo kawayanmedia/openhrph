@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Resources;
 
+use App\Enums\HrModule;
 use App\Livewire\Admin\Actions\Workforce\FinalizePerformanceReview;
 use App\Livewire\Admin\Fields\Badge;
 use App\Livewire\Admin\Fields\BelongsTo;
@@ -25,6 +26,8 @@ class PerformanceReview extends Resource
     public static int $priority = 84;
 
     public static string $group = 'Talent';
+
+    public static ?HrModule $module = HrModule::Performance;
 
     public static array $with = ['cycle', 'employee', 'reviewer'];
 

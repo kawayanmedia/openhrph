@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Resources;
 
+use App\Enums\HrModule;
 use App\Livewire\Admin\Fields\BelongsTo;
 use App\Livewire\Admin\Fields\Date;
 use App\Livewire\Admin\Fields\ID;
@@ -22,6 +23,8 @@ class Applicant extends Resource
     public static int $priority = 51;
 
     public static string $group = 'Recruitment';
+
+    public static ?HrModule $module = HrModule::Recruitment;
 
     public static ?string $sector = 'Private';
 

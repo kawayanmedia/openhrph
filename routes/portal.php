@@ -30,9 +30,9 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('portal/login', Login::class)->name('portal.login');
 
-Route::get('job-vacancies', JobIndex::class)->name('portal.jobs');
-Route::get('job-success', JobSuccess::class)->name('portal.jobs.success');
-Route::get('job-vacancies/{id}/apply', ApplicantCreate::class)->name('portal.job.apply');
+Route::get('job-vacancies', JobIndex::class)->middleware('module:recruitment')->name('portal.jobs');
+Route::get('job-success', JobSuccess::class)->middleware('module:recruitment')->name('portal.jobs.success');
+Route::get('job-vacancies/{id}/apply', ApplicantCreate::class)->middleware('module:recruitment')->name('portal.job.apply');
 
 Route::middleware('auth:portal')->prefix('portal')->group(function () {
 
@@ -66,8 +66,8 @@ Route::middleware('auth:portal')->prefix('portal')->group(function () {
 
     Route::get('attendance/report', AttendanceReport::class)->name('portal.atendance.report');
 
-    Route::get('performance', Performance::class)->name('portal.performance');
-    Route::get('training', Training::class)->name('portal.training');
+    Route::get('performance', Performance::class)->middleware('module:performance')->name('portal.performance');
+    Route::get('training', Training::class)->middleware('module:learning')->name('portal.training');
     Route::get('documents', Documents::class)->name('portal.documents');
     Route::get('documents/{document}/download', DocumentDownloadController::class)
         ->name('portal.documents.download');

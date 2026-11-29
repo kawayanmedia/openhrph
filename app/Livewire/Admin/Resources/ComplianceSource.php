@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Resources;
 
+use App\Enums\HrModule;
 use App\Livewire\Admin\Fields\Date;
 use App\Livewire\Admin\Fields\ID;
 use App\Livewire\Admin\Fields\Text;
@@ -19,6 +20,8 @@ class ComplianceSource extends Resource
     public static int $priority = 95;
 
     public static string $group = 'Compliance';
+
+    public static ?HrModule $module = HrModule::Compliance;
 
     public static array $search = ['authority', 'title', 'issuance_number'];
 

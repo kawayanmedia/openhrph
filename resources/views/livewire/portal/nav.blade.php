@@ -3,6 +3,10 @@
     $logo = portal_company_logo();
     $user = Auth::user();
     $employee = $user?->employee;
+    $moduleFlags = app(\App\Support\Features\ModuleFlags::class);
+    $performanceEnabled = $moduleFlags->enabled(\App\Enums\HrModule::Performance);
+    $learningEnabled = $moduleFlags->enabled(\App\Enums\HrModule::Learning);
+    $recruitmentEnabled = $moduleFlags->enabled(\App\Enums\HrModule::Recruitment);
     $requestLinks = [
         ['label' => 'My Leaves', 'route' => 'portal.leaves', 'active' => ['portal.leaves', 'portal.leaves.create']],
         ['label' => 'My Certificate of Attendance', 'route' => 'portal.attendance', 'active' => ['portal.attendance', 'portal.attendance.create']],
@@ -58,10 +62,16 @@
             </div>
 
             <a href="{{ route('portal.atendance.report') }}" class="{{ $linkClass(request()->routeIs('portal.atendance.report')) }}">Attendance Report</a>
-            <a href="{{ route('portal.performance') }}" class="{{ $linkClass(request()->routeIs('portal.performance')) }}">Performance</a>
-            <a href="{{ route('portal.training') }}" class="{{ $linkClass(request()->routeIs('portal.training')) }}">Training</a>
+            @if ($performanceEnabled)
+                <a href="{{ route('portal.performance') }}" class="{{ $linkClass(request()->routeIs('portal.performance')) }}">Performance</a>
+            @endif
+            @if ($learningEnabled)
+                <a href="{{ route('portal.training') }}" class="{{ $linkClass(request()->routeIs('portal.training')) }}">Training</a>
+            @endif
             <a href="{{ route('portal.documents') }}" class="{{ $linkClass(request()->routeIs('portal.documents*')) }}">Documents</a>
-            <a href="{{ route('portal.jobs') }}" class="{{ $linkClass(request()->routeIs('portal.jobs*')) }}">Job Opportunities</a>
+            @if ($recruitmentEnabled)
+                <a href="{{ route('portal.jobs') }}" class="{{ $linkClass(request()->routeIs('portal.jobs*')) }}">Job Opportunities</a>
+            @endif
         </nav>
 
         <div class="flex items-center gap-1.5">
@@ -112,10 +122,16 @@
                 <a href="{{ route($link['route']) }}" wire:navigate class="{{ $linkClass(request()->routeIs(...$link['active'])) }} block">{{ $link['label'] }}</a>
             @endforeach
             <a href="{{ route('portal.atendance.report') }}" class="{{ $linkClass(request()->routeIs('portal.atendance.report')) }} block">Attendance Report</a>
-            <a href="{{ route('portal.performance') }}" class="{{ $linkClass(request()->routeIs('portal.performance')) }} block">Performance</a>
-            <a href="{{ route('portal.training') }}" class="{{ $linkClass(request()->routeIs('portal.training')) }} block">Training</a>
+            @if ($performanceEnabled)
+                <a href="{{ route('portal.performance') }}" class="{{ $linkClass(request()->routeIs('portal.performance')) }} block">Performance</a>
+            @endif
+            @if ($learningEnabled)
+                <a href="{{ route('portal.training') }}" class="{{ $linkClass(request()->routeIs('portal.training')) }} block">Training</a>
+            @endif
             <a href="{{ route('portal.documents') }}" class="{{ $linkClass(request()->routeIs('portal.documents*')) }} block">Documents</a>
-            <a href="{{ route('portal.jobs') }}" class="{{ $linkClass(request()->routeIs('portal.jobs*')) }} block">Job Opportunities</a>
+            @if ($recruitmentEnabled)
+                <a href="{{ route('portal.jobs') }}" class="{{ $linkClass(request()->routeIs('portal.jobs*')) }} block">Job Opportunities</a>
+            @endif
             @auth
                 <a href="{{ route('portal.signout') }}" class="mt-2 block rounded-lg px-3 py-2 text-sm font-medium text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10">Sign out</a>
             @endauth

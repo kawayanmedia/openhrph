@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Resources;
 
+use App\Enums\HrModule;
 use App\Livewire\Admin\Fields\BelongsTo;
 use App\Livewire\Admin\Fields\ID;
 use App\Livewire\Admin\Fields\Number;
@@ -21,6 +22,8 @@ class PerformanceRating extends Resource
     public static int $priority = 85;
 
     public static string $group = 'Talent';
+
+    public static ?HrModule $module = HrModule::Performance;
 
     public static array $with = ['review'];
 

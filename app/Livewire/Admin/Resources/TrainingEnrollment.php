@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Resources;
 
+use App\Enums\HrModule;
 use App\Livewire\Admin\Actions\Workforce\CompleteTrainingEnrollment;
 use App\Livewire\Admin\Fields\Badge;
 use App\Livewire\Admin\Fields\BelongsTo;
@@ -24,6 +25,8 @@ class TrainingEnrollment extends Resource
     public static int $priority = 89;
 
     public static string $group = 'Talent';
+
+    public static ?HrModule $module = HrModule::Learning;
 
     public static array $with = ['session.course', 'employee'];
 

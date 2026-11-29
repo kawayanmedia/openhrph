@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Settings;
 
+use App\Enums\HrModule;
 use App\Jurisdictions\Support\JurisdictionManager;
 use App\Livewire\Admin\Fields\Boolean;
 use App\Livewire\Admin\Fields\Field;
@@ -12,6 +13,8 @@ use App\Livewire\Admin\Fields\Select;
 use App\Livewire\Admin\Fields\Text;
 use App\Models\Payroll;
 use App\Models\Setting;
+use App\Services\Hr\AuditLogger;
+use App\Support\Features\ModuleFlags;
 use App\Support\Installation\Installation;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
@@ -41,11 +44,74 @@ class Settings extends Component
 
     public function render()
     {
+        if ($this->page === 'features') {
+            return view('livewire.admin.settings.features', [
+                'pages' => self::pages(),
+                'pageTitle' => self::pages()[$this->page],
+                'modules' => $this->moduleStates(),
+            ])->layout('layouts.admin')->title('Features Settings');
+        }
+
         return view('livewire.admin.settings', [
             'fields' => $this->fields(),
             'pages' => self::pages(),
             'pageTitle' => self::pages()[$this->page],
         ])->layout('layouts.admin')->title(self::pages()[$this->page].' Settings');
+    }
+
+    /**
+     * Switch an installation-wide HR module on or off.
+     */
+    public function toggleModule(string $module): void
+    {
+        abort_unless(Auth::user()?->can(config('admin.gate')), 403);
+
+        $resolved = HrModule::tryFrom($module);
+
+        if ($resolved === null) {
+            return;
+        }
+
+        $flags = app(ModuleFlags::class);
+
+        if ($flags->locked($resolved)) {
+            session()->flash('admin.error', $resolved->label().' is pinned by HR_MODULES_DISABLED / HR_MODULES_ENABLED in .env.');
+
+            return;
+        }
+
+        $enabled = ! $flags->enabled($resolved);
+
+        $flags->set($resolved, $enabled);
+
+        app(AuditLogger::class)->record(
+            'feature.toggled',
+            before: ['enabled' => ! $enabled],
+            after: ['enabled' => $enabled],
+            metadata: ['module' => $resolved->value, 'feature' => $resolved->featureName()],
+            description: ($enabled ? 'Enabled' : 'Disabled').' the '.$resolved->label().' module',
+        );
+
+        session()->flash('admin.saved', $resolved->label().' module '.($enabled ? 'enabled' : 'disabled').'.');
+    }
+
+    /**
+     * The module switches shown on the Features page.
+     *
+     * @return array<int, array{module: HrModule, label: string, description: string, feature: string, enabled: bool, locked: bool}>
+     */
+    protected function moduleStates(): array
+    {
+        $flags = app(ModuleFlags::class);
+
+        return array_map(fn (HrModule $module): array => [
+            'module' => $module,
+            'label' => $module->label(),
+            'description' => $module->description(),
+            'feature' => $module->featureName(),
+            'enabled' => $flags->enabled($module),
+            'locked' => $flags->locked($module),
+        ], HrModule::cases());
     }
 
     public function save(): void
@@ -124,6 +190,7 @@ class Settings extends Component
             'statutory' => 'Country & statutory',
             'sector' => 'Sector',
             'leave' => 'Leave',
+            'features' => 'Features',
         ];
     }
 
@@ -140,6 +207,7 @@ class Settings extends Component
             'statutory' => $this->statutoryFields(),
             'sector' => $this->sectorFields(),
             'leave' => $this->leaveFields(),
+            'features' => [],
             default => $this->generalFields(),
         };
     }

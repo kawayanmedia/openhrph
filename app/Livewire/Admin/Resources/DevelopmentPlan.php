@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Resources;
 
+use App\Enums\HrModule;
 use App\Livewire\Admin\Fields\BelongsTo;
 use App\Livewire\Admin\Fields\Date;
 use App\Livewire\Admin\Fields\ID;
@@ -23,6 +24,8 @@ class DevelopmentPlan extends Resource
     public static int $priority = 86;
 
     public static string $group = 'Talent';
+
+    public static ?HrModule $module = HrModule::Performance;
 
     public static array $with = ['employee', 'cycle'];
 

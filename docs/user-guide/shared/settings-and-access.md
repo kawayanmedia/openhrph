@@ -44,6 +44,30 @@ installation; only an administrator running `php artisan openhr:install --force`
 
 ![Sector settings page showing the fixed installation sector, enabled capabilities, and statutory contribution bases](../../images/admin-sector-settings-light.png)
 
+## Module features
+
+Open **Settings → Features Settings** to switch whole HR modules on or off for the installation:
+
+| Module | What it controls |
+| --- | --- |
+| Recruitment | Requisitions, vacancies, applicants, screening, interviews, assessments, job offers, and the public job board |
+| Employment | Employments, contracts, probation reviews, regularization, onboarding |
+| Separation | Separation cases, clearance templates and tasks, final settlements |
+| Workforce | Attendance corrections and timesheet approvals |
+| Performance | Performance cycles, goals, reviews, ratings, development plans |
+| Learning | Training courses, sessions, enrollments, employee certifications |
+| Retirement | Retirement cases, plans, calculations, external claims |
+| Compliance | Compliance sources, rules, and rule versions |
+
+Turning a module off removes it from the sidebar, closes its screens and portal pages, and stops its
+scheduled reminders. Stored records are kept, so turning the module back on restores access to the
+same data. A module switch applies to every company in the installation; administrators can also run
+`php artisan features:list` and `php artisan features:toggle recruitment disable`.
+
+A deployment can pin modules with the `HR_MODULES_DISABLED` and `HR_MODULES_ENABLED` environment
+variables (comma separated module keys). Pinned modules show a **Set by .env** badge and cannot be
+switched from the settings page.
+
 ## Reference data
 
 Keep reference data tidy before adding employees and running payroll.

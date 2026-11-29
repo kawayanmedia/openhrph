@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Resources;
 
+use App\Enums\HrModule;
 use App\Livewire\Admin\Actions\Workforce\ActivatePerformanceCycle;
 use App\Livewire\Admin\Actions\Workforce\StartPerformanceReview;
 use App\Livewire\Admin\Fields\Badge;
@@ -22,6 +23,8 @@ class PerformanceCycle extends Resource
     public static int $priority = 82;
 
     public static string $group = 'Talent';
+
+    public static ?HrModule $module = HrModule::Performance;
 
     public static array $search = ['name', 'template_version'];
 

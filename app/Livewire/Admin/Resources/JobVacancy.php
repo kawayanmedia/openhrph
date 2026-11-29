@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Resources;
 
+use App\Enums\HrModule;
 use App\Livewire\Admin\Fields\Badge;
 use App\Livewire\Admin\Fields\BelongsTo;
 use App\Livewire\Admin\Fields\Boolean;
@@ -27,6 +28,8 @@ class JobVacancy extends Resource
     public static string $title = 'title';
 
     public static string $group = 'Company';
+
+    public static ?HrModule $module = HrModule::Recruitment;
 
     public static array $search = ['id'];
 

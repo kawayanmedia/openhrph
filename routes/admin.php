@@ -101,7 +101,7 @@ Route::middleware(['web', 'auth:web,nova', 'can:'.config('admin.gate'), 'demo.ve
         Route::get('payroll/{payroll}/bank-file/download', [BankFileDownloadController::class, 'download'])->name('payroll.bank-file.download');
         Route::get('payroll/{payroll}/bank-file', PayrollBankFile::class)->name('payroll.bank-file');
 
-        Route::get('settings/{page}', Settings::class)->name('settings')->where('page', 'general|attendance|payroll|statutory|sector|leave');
+        Route::get('settings/{page}', Settings::class)->name('settings')->where('page', 'general|attendance|payroll|statutory|sector|leave|features');
 
         Route::get('resources/{resource}', AdminIndex::class)->name('resource.index');
         Route::get('resources/{resource}/new', AdminForm::class)->name('resource.create');

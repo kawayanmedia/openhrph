@@ -2,6 +2,7 @@
 
 **Audit date:** 4 November 2026
 **21 November 2026 re-review:** the codebase and data have moved since the 4 and 10 November passes. This document is current only to those dates; **Section 17** records the 21 November position, the latest statutory references and the defects found in that pass. Where Section 17 conflicts with an earlier section, Section 17 prevails.
+**27 November 2026 re-review:** **Section 18** records the latest pass and the remediation implemented with it. Where Section 18 conflicts with an earlier section, Section 18 prevails.
 **2026 full-cycle update:** 10 November 2026
 **2026 remediation implementation:** 10 November 2026
 **Application:** OpenHR PH (Laravel 13.39, PHP 8.4, Laravel Octane) with a Go payroll engine (`payroll-engine`, module `github.com/kawayanmedia/openhrph-payroll-engine`)
@@ -1707,3 +1708,90 @@ Verification in this pass:
 | `npx playwright test --project=light` | Pass (18 tests). |
 | `npx playwright test --project=dark` | Pass (1 test). |
 | `vendor/bin/pint --dirty --format agent` | Pass. |
+
+---
+
+## 18. 27 November 2026 re-review — holiday data, contribution bases and benefit taxation
+
+This section supersedes the earlier findings where they conflict. It is based on the current repository code, read-only queries against the development database, and statutory references carried forward from Section 17 (no new agency issuance was retrieved in this pass).
+
+### 18.1 Method
+
+| Item | Detail |
+| --- | --- |
+| Code reviewed | `app/Services/Payroll/Computation/**`, `app/Services/Payroll/Engine/Legacy/**`, `app/Services/Payroll/RemittanceSchedule.php`, `app/Console/Commands/Payroll{SpecialRun,StatutoryImport}.php`, `app/Services/Company/CompanyProvisioner.php`, `app/Jurisdictions/Philippines/**`, `payroll-engine/internal/{payroll,statutory,db}`, `config/payroll.php` |
+| Data reviewed | Read-only queries on `employees`, `payrolls`, `payroll_details`, `payroll_groups`, `settings`, `holidays`, `statutory_*`, `compensations` |
+| Independent recalculation | Each scenario was recomputed by hand from the statutes and then executed against `App\Services\Payroll\Computation\Computer`; the engine was never used to derive the expected value |
+| Suites | `php artisan test --compact`, `cd payroll-engine && go test ./... -count=1`, `vendor/bin/pint --dirty --format agent` |
+
+Baseline control that passed: a semi-monthly monthly-paid employee on ₱26,100.00 computed SSS ₱500.00 + WISP ₱150.00, PhilHealth ₱326.25, Pag-IBIG ₱100.00, taxable ₱11,973.75, withholding ₱233.51 and net ₱11,740.24 — correct to the centavo. Regular-holiday work (8h + 2h OT + 2h night) also reconciled (₱1,200.00 + ₱780.00 + ₱60.00 + ₱78.00).
+
+### 18.2 Findings
+
+| ID | Severity | Finding | Status |
+| --- | --- | --- | --- |
+| A-01 | **Critical** | Duplicate holiday rows multiplied unworked regular-holiday pay (4× for one company, 40× for another) | **Fixed** |
+| A-02 | Low | `pay_unworked_regular_holidays` defaults **on** in both loaders but was absent from Settings | **Fixed** — toggle exposed; `Config::fromArray` aligned |
+| A-03 | **High** | Daily-paid employees' SSS, PhilHealth and Pag-IBIG were assessed on the daily rate treated as a monthly salary | **Fixed** |
+| A-04 | **High** | The ₱90,000 benefit exclusion was applied per bonus line instead of once per employee per year | **Fixed** |
+| A-05 | **High** | The 13th-month excess was taxed standalone with the wrong table instead of at the marginal rate | **Fixed** |
+| A-06 | Medium | The minimum-wage-earner exemption omitted hazard pay | **Fixed** |
+| A-07 | Medium | Government installs could run a PD 851 13th-month payroll | **Fixed** |
+| A-08 | Medium | Remittance due dates were payroll-date offsets, not statutory month deadlines | **Fixed** |
+| A-09 | Medium | No pre-2024/2025 statutory schedules, so historical payrolls fail closed | **Open** — needs verified historical rate data |
+| A-10 | Medium | Company minimum-wage baseline used whichever region had the latest wage order | **Fixed in code**; employee/office region data still blank |
+| A-11 | Medium | Tardiness and overbreak are configured but never deducted | **Open** |
+| A-12 | Medium | Payrolls processed with zero attendance | **Mitigated** — new companies default to absent-without-timesheet |
+| A-13 | Medium | Invalid TINs and missing agency numbers in the data | **Open** — data remediation |
+| A-14 | Low | Supplying true annual tax brackets would have produced a full refund | **Fixed** |
+| A-15 | Low | Hourly rate rounded to the centavo inflates a day's pay by up to ₱0.05 | **Open** |
+| A-16 | Low | Monthly-paid rest-day premium is 30% of a 261-day daily rate, undocumented | **Open** |
+| A-17 | Low | No written-authorisation evidence or cap on wage deductions (Art. 116) | **Open** |
+| A-18 | Low | Final-pay settlement deadline and BIR form outputs incomplete | **Open** |
+
+### 18.3 Evidence for the fixed findings
+
+**A-01 — duplicate holidays.** `holidays` had no unique key on `(company_id, date)`. Company 1 held 84 rows for 28 dates in 2023 (3–4 per date) and company 7 held 720 rows for 18 dates (**40 per date**). Both engines iterated every row and added a full daily rate per unworked regular holiday. Harness: one row → ₱2,400.00 gross; four identical rows → ₱6,000.00 gross (₱4,800.00 holiday pay). Authority: Labor Code Art. 94. Fixed by keeping the oldest row per `(company_id, date, code)`, adding a unique index, matching the importer on all three columns, and deduplicating in both loaders **and** inside both computation entry points. The same treatment was applied to duplicated `settings` rows (one company held both 312 and 313 as its six-day divisor; 313 is retained).
+
+**A-03 — daily-paid contribution base.** `employees.basic_salary` holds the contracted daily rate for daily-paid staff, and the default contribution base read it as a monthly salary. Employee 32 (₱7,000/day) paid SSS ₱175.00, PhilHealth ₱125.00 and Pag-IBIG ₱70.00 per half-month. Correct: ₱500.00 + ₱375.00 WISP, ₱1,250.00 and ₱100.00 (monthly equivalent ₱7,000 × 261 / 12 = ₱152,250). Authority: RA 11199, RA 11223, RA 9679. Fixed with `monthlyContributionBase()`, which uses the monthly equivalent of the daily rate unless the stored figure is already a monthly salary.
+
+**A-04 — ₱90,000 exclusion.** Two ₱60,000 benefits in one period exempted ₱120,000 and left taxable income identical to a single benefit, so ₱30,000 escaped withholding. Authority: NIRC Sec. 32(B)(7)(e) as amended by RA 10963 (a single annual exclusion for 13th month pay *and other benefits*). Fixed by funding each payment from the remaining exclusion after the year-to-date benefits already exempted.
+
+**A-05 — 13th-month excess.** The excess was taxed on its own: ₱5,208.40 withheld on a ₱50,000 excess for an employee on ₱574,000 annual taxable, against ₱10,000.00 at the 20% margin (−₱4,791.60); and ₱0.00 on a ₱10,000 excess for an employee on ₱1,156,800 annual taxable, against ₱2,500.00 at the 25% margin. Authority: NIRC Sec. 24 as amended by RA 10963; BIR RR 11-2018 annualised computation. Fixed with `taxOnBenefitExcess()`, which adds the payment to the year-to-date taxable regular income and withholds the difference using the annual table; the final-pay settlement uses the same method for its benefit components.
+
+**A-06 — MWE hazard pay.** RA 9504 exempts the statutory minimum wage plus holiday, overtime, night-shift-differential **and hazard** pay. A minimum wage earner with ₱15,000 of hazard pay kept ₱14,282.71 taxable and paid ₱579.86. Fixed by including hazardous-work pay (recognised by line code or name, as de minimis benefits already are) in the exemption.
+
+**A-07 — government 13th month.** `sector.php` declares `thirteenth_month => false` but `payroll:special` had no guard; a GSIS-covered employee produced ₱45,833.33. Fixed by reading the sector policy rule, so no sector branching was added outside the sector layer.
+
+**A-08 — remittance due dates.** The due date was `payroll_date + N days`, so a 30 November payroll showed SSS due 15 December (5 days late) and a 15 November payroll showed 30 November (10 days early). Fixed with month-based rules in `config/payroll.php`: SSS and GSIS on the 10th, PhilHealth and Pag-IBIG on the 15th, BIR on the 10th of the following month, each carrying its statutory citation.
+
+**A-10 — minimum-wage baseline.** `loadMinimumWage()` ordered by `effective_from DESC` across every region, so the fallback compared an employee against whichever wage order was newest nationally. Fixed to scope the fallback to the installation's region and non-agriculture industry; the below-minimum-wage warning now compares against the employee's own resolved wage order. Data note: every employee and office still has a blank region, so resolution falls back to NCR / non-agriculture.
+
+**A-12 — attendance.** `CompanyProvisioner` created companies with `auto_absent_no_timesheet = 0`, which pays the period basic when no attendance exists; payrolls 51/52/53 carry exactly that. New companies now default to `1` (a missing timesheet is an absence). Existing companies keep their setting; the bulk-process guard already blocks runs with missing attendance.
+
+**A-14 — annual brackets.** `annualBrackets()` returned whatever was configured and the annualisation applied it to a *monthly* equivalent. Supplying the genuine annual table produced a ₱240,000 refund for an employee with ₱1,156,800 taxable and ₱240,000 withheld. Fixed by defining `annual_tax_brackets` as the annual table end to end: the importer writes it under `frequency = 'annual'`, both loaders read it, the non-uniform schedule path annualises by the periods per year, the annual adjustment applies it to year-to-date taxable income, and the boundary values match the monthly table's centavo precision.
+
+### 18.4 Verification performed
+
+| Command | Result |
+| --- | --- |
+| `php artisan test --compact` | **888 passed, 3 skipped (4,448 assertions)** |
+| `cd payroll-engine && go test ./... -count=1` | **pass** |
+| `vendor/bin/pint --dirty --format agent` | clean after fixing |
+| Parity corpus | Regenerated; **25 scenarios**, including `regular_duplicate_holiday_rows`, `regular_daily_paid_contribution_base` and `regular_benefit_ceiling_shared`, asserted by both drivers |
+
+Regression tests added: `Tests\Unit\Payroll\PayrollComplianceRegressionTest` (5 cases) and `TestDuplicateHolidayRowsPayOneHoliday`, `TestDailyPaidEmployeeContributionsUseMonthlyEquivalent`, `TestBenefitExclusionIsSharedAcrossPayments`, `TestMinimumWageEarnerHazardPayIsExempt`, plus the corrected `TestThirteenthMonthAggregatesOtherBenefits` (₱81,000 at the 30% margin) and `TestWithholdingUsesMonthlyEquivalentForNonUniformSchedules`.
+
+Operational steps still required after deploying this change: run `php artisan migrate` (dedupes holidays and settings, adds the unique keys) and `php artisan payroll:statutory:import` (writes the annual tax rows). Re-running an already-processed period will now pay one holiday, not four.
+
+### 18.5 Still open
+
+1. **A-09** — historical SSS/PhilHealth/Pag-IBIG schedules. The mechanism is effective-dated, but the pre-2024 rate values have not been verified against primary issuances in this pass and must not be encoded from memory.
+2. **A-11** — tardiness and overbreak still do not reduce pay (`compute_tardiness` / `compute_overbreak` are stored but unread).
+3. **A-13** — TIN `1`, `564`, `122282727` and `123-456-789-000`; 12 of 29 employees without SSS/PhilHealth/Pag-IBIG numbers; blank region/industry; 26 payroll groups for one company, one with `hours_day = 1`.
+4. **A-15** — hourly rounding drift of up to ₱0.05/day.
+5. **A-16** — document the monthly-paid daily-rate convention (261 divisor with premium-only rest-day pay).
+6. **A-17** — written authorisation and amortisation caps for deductions and loans (Labor Code Art. 116).
+7. **A-18** — 30-day final-pay control and BIR 2316 / 1604-C form outputs.
+
+Items requiring professional confirmation are unchanged from Section 16: the PhilHealth premium basis (exact percentage versus the published salary-band table), the absence of any 2026 SSS/PhilHealth rate circular, the NCR-27 versus NCR-28 amounts, government overtime versus compensatory time off, the GSIS contribution base, and the de minimis ceiling interpretation.

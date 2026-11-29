@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Resources;
 
+use App\Enums\HrModule;
 use App\Livewire\Admin\Actions\PrivateSector\CompleteClearanceTask;
 use App\Livewire\Admin\Fields\Badge;
 use App\Livewire\Admin\Fields\BelongsTo;
@@ -25,6 +26,8 @@ class ClearanceTask extends Resource
     public static int $priority = 72;
 
     public static string $group = 'Separation';
+
+    public static ?HrModule $module = HrModule::Separation;
 
     public static ?string $sector = 'Private';
 

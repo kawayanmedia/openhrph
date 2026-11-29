@@ -1,13 +1,18 @@
 <?php
 
+use App\Enums\HrModule;
 use App\Models\Company;
 use App\Models\Document;
+use App\Models\Employee;
+use App\Models\EmployeeCertification;
 use App\Models\User;
 use App\Models\WorkflowDefinition;
 use App\Models\WorkflowTask;
+use App\Notifications\Hr\CertificationExpiringNotification;
 use App\Notifications\Hr\DocumentExpiringNotification;
 use App\Notifications\Hr\WorkflowTaskAssignedNotification;
 use App\Services\Workflow\WorkflowEngine;
+use App\Support\Features\ModuleFlags;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
@@ -102,4 +107,29 @@ it('notifies company owners about documents expiring within thirty days', functi
     $this->artisan('hr:reminders', ['--company' => $this->company->id])->assertSuccessful();
 
     Notification::assertSentTo($this->owner, DocumentExpiringNotification::class);
+});
+
+it('skips reminders for a module that is switched off', function (): void {
+    $employee = Employee::factory()->create(['company_id' => $this->company->id]);
+
+    app(TenantContext::class)->run($this->company->id, fn (): EmployeeCertification => EmployeeCertification::create([
+        'company_id' => $this->company->id,
+        'employee_id' => $employee->id,
+        'certification_type' => 'safety',
+        'title' => 'First Aid',
+        'status' => EmployeeCertification::STATUS_ACTIVE,
+        'expires_at' => now()->addDays(10)->toDateString(),
+    ]));
+
+    app(ModuleFlags::class)->set(HrModule::Learning, false);
+
+    $this->artisan('hr:reminders', ['--company' => $this->company->id])->assertSuccessful();
+
+    Notification::assertNotSentTo($this->owner, CertificationExpiringNotification::class);
+
+    app(ModuleFlags::class)->set(HrModule::Learning, true);
+
+    $this->artisan('hr:reminders', ['--company' => $this->company->id])->assertSuccessful();
+
+    Notification::assertSentTo($this->owner, CertificationExpiringNotification::class);
 });

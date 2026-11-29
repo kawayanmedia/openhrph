@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Resources;
 
+use App\Enums\HrModule;
 use App\Livewire\Admin\Fields\Badge;
 use App\Livewire\Admin\Fields\BelongsTo;
 use App\Livewire\Admin\Fields\ID;
@@ -21,6 +22,8 @@ class OnboardingChecklist extends Resource
     public static int $priority = 64;
 
     public static string $group = 'Employment';
+
+    public static ?HrModule $module = HrModule::Employment;
 
     public static ?string $sector = 'Private';
 

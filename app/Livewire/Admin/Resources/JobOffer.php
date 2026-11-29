@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Resources;
 
+use App\Enums\HrModule;
 use App\Livewire\Admin\Actions\PrivateSector\RespondToJobOffer;
 use App\Livewire\Admin\Fields\Badge;
 use App\Livewire\Admin\Fields\BelongsTo;
@@ -24,6 +25,8 @@ class JobOffer extends Resource
     public static int $priority = 57;
 
     public static string $group = 'Recruitment';
+
+    public static ?HrModule $module = HrModule::Recruitment;
 
     public static ?string $sector = 'Private';
 

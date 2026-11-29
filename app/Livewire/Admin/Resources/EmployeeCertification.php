@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Resources;
 
+use App\Enums\HrModule;
 use App\Livewire\Admin\Fields\Badge;
 use App\Livewire\Admin\Fields\BelongsTo;
 use App\Livewire\Admin\Fields\Date;
@@ -22,6 +23,8 @@ class EmployeeCertification extends Resource
     public static int $priority = 90;
 
     public static string $group = 'Talent';
+
+    public static ?HrModule $module = HrModule::Learning;
 
     public static array $with = ['employee', 'document'];
 

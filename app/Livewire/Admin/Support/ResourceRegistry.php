@@ -5,6 +5,7 @@ namespace App\Livewire\Admin\Support;
 use App\Jurisdictions\Support\JurisdictionManager;
 use App\Livewire\Admin\Resource;
 use App\Sectors\SectorManager;
+use App\Support\Features\ModuleFlags;
 use App\Support\Installation\Installation;
 use Illuminate\Support\Str;
 use Symfony\Component\Finder\Finder;
@@ -21,8 +22,23 @@ class ResourceRegistry
         abort_unless($class, 404);
         abort_unless(static::sectorAllows($class), 404);
         abort_unless(static::jurisdictionAllows($class), 404);
+        abort_unless(static::moduleAllows($class), 404);
 
         return new $class;
+    }
+
+    /**
+     * A resource owned by a disabled HR module is unreachable.
+     */
+    protected static function moduleAllows(string $class): bool
+    {
+        $module = $class::$module ?? null;
+
+        if ($module === null) {
+            return true;
+        }
+
+        return app(ModuleFlags::class)->enabled($module);
     }
 
     /**

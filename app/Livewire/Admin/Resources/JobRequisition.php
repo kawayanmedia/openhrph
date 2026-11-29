@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Resources;
 
+use App\Enums\HrModule;
 use App\Livewire\Admin\Actions\PrivateSector\PublishVacancy;
 use App\Livewire\Admin\Actions\PrivateSector\TransitionRequisition;
 use App\Livewire\Admin\Fields\Badge;
@@ -30,6 +31,8 @@ class JobRequisition extends Resource
     public static int $priority = 50;
 
     public static string $group = 'Recruitment';
+
+    public static ?HrModule $module = HrModule::Recruitment;
 
     public static ?string $sector = 'Private';
 

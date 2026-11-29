@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Resources;
 
+use App\Enums\HrModule;
 use App\Livewire\Admin\Actions\Workforce\DecideAttendanceCorrection;
 use App\Livewire\Admin\Fields\Badge;
 use App\Livewire\Admin\Fields\BelongsTo;
@@ -27,6 +28,8 @@ class AttendanceCorrection extends Resource
     public static int $priority = 80;
 
     public static string $group = 'Workforce';
+
+    public static ?HrModule $module = HrModule::Workforce;
 
     public static array $with = ['employee', 'punch', 'timesheet'];
 

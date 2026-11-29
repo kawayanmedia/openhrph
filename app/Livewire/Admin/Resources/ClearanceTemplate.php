@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Resources;
 
+use App\Enums\HrModule;
 use App\Livewire\Admin\Fields\Boolean;
 use App\Livewire\Admin\Fields\ID;
 use App\Livewire\Admin\Fields\Number;
@@ -21,6 +22,8 @@ class ClearanceTemplate extends Resource
     public static int $priority = 71;
 
     public static string $group = 'Separation';
+
+    public static ?HrModule $module = HrModule::Separation;
 
     public static ?string $sector = 'Private';
 

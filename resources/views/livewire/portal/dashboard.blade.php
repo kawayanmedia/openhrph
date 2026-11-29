@@ -126,9 +126,11 @@
                 <a href="{{ route('portal.officialbusiness') }}" wire:navigate class="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-slate-700 hover:border-teal-200 hover:text-teal-700 dark:border-navy-800 dark:text-slate-200 dark:hover:border-teal-500/40 dark:hover:text-teal-300">
                     <span>Official business</span><span aria-hidden="true">&rarr;</span>
                 </a>
-                <a href="{{ route('portal.jobs') }}" wire:navigate class="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-slate-700 hover:border-teal-200 hover:text-teal-700 dark:border-navy-800 dark:text-slate-200 dark:hover:border-teal-500/40 dark:hover:text-teal-300">
-                    <span>Job opportunities</span><span aria-hidden="true">&rarr;</span>
-                </a>
+                @if (app(\App\Support\Features\ModuleFlags::class)->enabled(\App\Enums\HrModule::Recruitment))
+                    <a href="{{ route('portal.jobs') }}" wire:navigate class="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-slate-700 hover:border-teal-200 hover:text-teal-700 dark:border-navy-800 dark:text-slate-200 dark:hover:border-teal-500/40 dark:hover:text-teal-300">
+                        <span>Job opportunities</span><span aria-hidden="true">&rarr;</span>
+                    </a>
+                @endif
             </div>
         </div>
     </section>

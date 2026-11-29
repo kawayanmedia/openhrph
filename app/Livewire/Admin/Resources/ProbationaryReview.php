@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Resources;
 
+use App\Enums\HrModule;
 use App\Livewire\Admin\Fields\BelongsTo;
 use App\Livewire\Admin\Fields\Date;
 use App\Livewire\Admin\Fields\ID;
@@ -25,6 +26,8 @@ class ProbationaryReview extends Resource
     public static int $priority = 62;
 
     public static string $group = 'Employment';
+
+    public static ?HrModule $module = HrModule::Employment;
 
     public static ?string $sector = 'Private';
 

@@ -122,7 +122,7 @@ Resources live in `App\Livewire\Admin\Resources` and implement:
 
 - `fields(Request $request)` — form and table columns;
 - `cards`, `filters`, `lenses`, `actions` — optional arrays;
-- static `$model`, `$group`, `$search`, `$with`, `$sector`, `$jurisdiction`.
+- static `$model`, `$group`, `$search`, `$with`, `$sector`, `$jurisdiction`, `$module`.
 
 Key rules:
 
@@ -138,11 +138,17 @@ Key rules:
 Government resources set `$sector = 'Government'` and `$jurisdiction = 'PH'`; private resources set
 `$sector = 'Private'`. Shared HR resources leave both unset so they appear for either sector.
 
+Resources that belong to an installable HR module set `$module` to the matching `App\Enums\HrModule`
+case, for example `public static ?HrModule $module = HrModule::Retirement;`. See
+[Feature flags](#feature-flags).
+
 ### Menu registration
 
 Shared and private menus are sections in `config/admin.php`. Government menus come from the feature
 pack (`App\Jurisdictions\Philippines\Government\GovernmentFeaturePack::adminMenu()`), so the same
-resource can appear only when the installation is Government.
+resource can appear only when the installation is Government. A section that belongs to an HR module
+declares the module key (`'module' => 'retirement'`), so the whole section disappears when the module
+is switched off.
 
 ### Actions
 
@@ -158,6 +164,35 @@ Important actions:
 | Workforce | `DecideAttendanceCorrection`, `ManageTimesheetApproval`, `ActivatePerformanceCycle`, `StartPerformanceReview`, `FinalizePerformanceReview`, `CompleteTrainingEnrollment` |
 | Retirement | `OpenRetirementCase`, `ManageRetirementCase`, `ReviewRetirementCalculation`, `ManageExternalClaim` |
 | Compliance | `RegisterComplianceRule`, `ManageComplianceRuleVersion` |
+
+## Feature flags
+
+Each module can be switched off for the whole installation with a Laravel Pennant flag. The module
+catalogue lives in `App\Enums\HrModule`; every case maps to a feature named `hr.<module>`
+(`hr.recruitment`, `hr.employment`, `hr.separation`, `hr.workforce`, `hr.performance`, `hr.learning`,
+`hr.retirement`, `hr.compliance`).
+
+- `App\Support\Features\ModuleFlags` is the only way to read or write the state. It uses
+  `Feature::globally()`, so the value never depends on the signed-in user, and falls back to
+  "enabled" when the `features` table has not been migrated yet.
+- A deployment can pin modules from `.env`: `HR_MODULES_DISABLED` and `HR_MODULES_ENABLED` take
+  comma-separated module keys (see `config/features.php`). An environment override always wins over
+  the stored value, and the disabled list wins when a module appears in both. `ModuleFlags::locked()`
+  reports those pins so the Settings page and `features:toggle` refuse runtime changes.
+- `App\Providers\FeatureFlagServiceProvider` defines every flag as enabled by default.
+- Enforcement is centralised: `ResourceRegistry::resolve()` returns 404 for a disabled module's
+  resources, `Navigation` drops tagged sections/groups/items (and resources whose `$module` is off),
+  and the `module` middleware guards employee portal routes.
+- The Settings → Features page (`App\Livewire\Admin\Settings\Settings`) and the `features:list` /
+  `features:toggle` commands are the operator surfaces. Toggles are audit-logged as
+  `feature.toggled`.
+
+To add a module:
+
+1. Add a case to `App\Enums\HrModule` with a label and description.
+2. Set `public static ?HrModule $module = HrModule::YourModule;` on each resource it owns.
+3. Tag the admin menu section in `config/admin.php` with `'module' => 'your-module'`.
+4. Guard any portal routes with `->middleware('module:your-module')`.
 
 ## Workflow and audit integration
 

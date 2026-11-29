@@ -3,6 +3,7 @@
 use App\Http\Middleware\AuthenticateAttendanceIngest;
 use App\Http\Middleware\EnsureDemoEmailVerified;
 use App\Http\Middleware\EnsureDemoModeEnabled;
+use App\Http\Middleware\EnsureModuleEnabled;
 use App\Http\Middleware\ResolveTenant;
 use App\Http\Middleware\ResolveTenantFromApiKey;
 use App\Http\Middleware\SetE2eClock;
@@ -62,6 +63,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
             'attendance.ingest' => AuthenticateAttendanceIngest::class,
             'demo.enabled' => EnsureDemoModeEnabled::class,
             'demo.verified' => EnsureDemoEmailVerified::class,
+            'module' => EnsureModuleEnabled::class,
         ]);
 
         // The clock override runs inside the session middleware so session

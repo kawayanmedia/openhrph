@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Resources;
 
+use App\Enums\HrModule;
 use App\Livewire\Admin\Actions\Retirement\ManageRetirementCase;
 use App\Livewire\Admin\Actions\Retirement\OpenRetirementCase;
 use App\Livewire\Admin\Fields\Badge;
@@ -27,6 +28,8 @@ class RetirementCase extends Resource
     public static int $priority = 91;
 
     public static string $group = 'Retirement';
+
+    public static ?HrModule $module = HrModule::Retirement;
 
     public static array $with = ['employee', 'plan'];
 

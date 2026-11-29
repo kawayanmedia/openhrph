@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Resources;
 
+use App\Enums\HrModule;
 use App\Livewire\Admin\Fields\BelongsTo;
 use App\Livewire\Admin\Fields\DateTime;
 use App\Livewire\Admin\Fields\ID;
@@ -22,6 +23,8 @@ class TimesheetApproval extends Resource
     public static int $priority = 81;
 
     public static string $group = 'Workforce';
+
+    public static ?HrModule $module = HrModule::Workforce;
 
     public static array $with = ['timesheet', 'actor'];
 

@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Resources;
 
+use App\Enums\HrModule;
 use App\Livewire\Admin\Actions\PrivateSector\HireApplicant;
 use App\Livewire\Admin\Actions\PrivateSector\IssueJobOffer;
 use App\Livewire\Admin\Actions\PrivateSector\ScreenApplication;
@@ -27,6 +28,8 @@ class Application extends Resource
     public static int $priority = 52;
 
     public static string $group = 'Recruitment';
+
+    public static ?HrModule $module = HrModule::Recruitment;
 
     public static ?string $sector = 'Private';
 

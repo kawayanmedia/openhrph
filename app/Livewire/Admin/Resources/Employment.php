@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Resources;
 
+use App\Enums\HrModule;
 use App\Livewire\Admin\Actions\PrivateSector\RecordRegularizationDecision;
 use App\Livewire\Admin\Fields\Badge;
 use App\Livewire\Admin\Fields\BelongsTo;
@@ -23,6 +24,8 @@ class Employment extends Resource
     public static int $priority = 60;
 
     public static string $group = 'Employment';
+
+    public static ?HrModule $module = HrModule::Employment;
 
     public static ?string $sector = 'Private';
 

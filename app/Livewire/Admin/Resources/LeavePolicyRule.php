@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Resources;
 
+use App\Enums\HrModule;
 use App\Livewire\Admin\Fields\BelongsTo;
 use App\Livewire\Admin\Fields\Boolean;
 use App\Livewire\Admin\Fields\Date;
@@ -23,6 +24,8 @@ class LeavePolicyRule extends Resource
     public static int $priority = 66;
 
     public static string $group = 'Employment';
+
+    public static ?HrModule $module = HrModule::Employment;
 
     public static ?string $sector = 'Private';
 

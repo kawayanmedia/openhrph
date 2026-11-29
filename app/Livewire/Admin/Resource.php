@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin;
 
+use App\Enums\HrModule;
 use App\Livewire\Admin\Actions\Action;
 use App\Livewire\Admin\Fields\Field;
 use App\Livewire\Admin\Filters\Filter;
@@ -41,6 +42,14 @@ abstract class Resource implements Wireable
      * The logical group associated with the resource (sidebar grouping).
      */
     public static string $group = 'Other';
+
+    /**
+     * Optional HR module that owns this resource, e.g. `HrModule::Recruitment`.
+     *
+     * A resource whose module is disabled for the installation is hidden from
+     * the menu and returns 404 from its admin routes.
+     */
+    public static ?HrModule $module = null;
 
     /**
      * Custom priority level of the resource for sidebar sorting.

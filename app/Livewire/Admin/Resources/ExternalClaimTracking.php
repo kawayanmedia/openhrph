@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Resources;
 
+use App\Enums\HrModule;
 use App\Livewire\Admin\Actions\Retirement\ManageExternalClaim;
 use App\Livewire\Admin\Fields\Badge;
 use App\Livewire\Admin\Fields\BelongsTo;
@@ -23,6 +24,8 @@ class ExternalClaimTracking extends Resource
     public static int $priority = 94;
 
     public static string $group = 'Retirement';
+
+    public static ?HrModule $module = HrModule::Retirement;
 
     public static array $with = ['retirementCase.employee'];
 
