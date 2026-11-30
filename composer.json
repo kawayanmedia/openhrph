@@ -74,10 +74,7 @@
     "repositories": [
         {
             "type": "path",
-            "url": "./kawayanmedia/attendance",
-            "options": {
-                "symlink": true
-            }
+            "url": "./kawayanmedia/attendance"
         }
     ],
     "autoload": {

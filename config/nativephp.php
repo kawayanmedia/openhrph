@@ -147,7 +147,9 @@ return [
         'deploy',
         'e2e',
         'payroll-engine',
-        'kawayanmedia',
+        // Not excluded: kawayanmedia/attendance is a path repository and
+        // NativePHP runs `composer install --no-dev` inside the copied bundle,
+        // so Composer has to find its source directory there.
         'priv',
         'actors',
         'bin/*',

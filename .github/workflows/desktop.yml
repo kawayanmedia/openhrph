@@ -113,6 +113,10 @@ jobs:
       APP_DEBUG: false
       DESKTOP_DEBUG: ${{ needs.prepare.outputs.debug }}
       NATIVEPHP_APP_VERSION: ${{ needs.prepare.outputs.version }}
+      # Composer creates a junction for a path repository on Windows, and
+      # NativePHP's copy step cannot copy a junction, so the bundle would ship
+      # without kawayanmedia/attendance. Mirroring vendors a real directory.
+      COMPOSER_MIRROR_PATH_REPOS: '1'
       GITHUB_OWNER: kawayanmedia
       GITHUB_REPO: openhrph
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

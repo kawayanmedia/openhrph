@@ -170,6 +170,18 @@ The build copies the project and then removes development-only files and secrets
 
 Keep that list up to date when adding new secrets or development artifacts.
 
+The `kawayanmedia/attendance` path repository is the exception: its source directory stays in the bundle, because
+NativePHP runs `composer install --no-dev` inside the copied app and Composer resolves the package from that path.
+Composer normally symlinks path repositories, and on Windows it junctions them — a junction survives neither the copy
+step nor electron-builder, so the package would silently be missing from the installer. The workflow sets
+`COMPOSER_MIRROR_PATH_REPOS=1` to vendor a real copy instead. Use the same variable when building a Windows
+installer locally:
+
+```bash
+COMPOSER_MIRROR_PATH_REPOS=1 composer install
+COMPOSER_MIRROR_PATH_REPOS=1 php artisan native:build win x64
+```
+
 A local build copies your `.env`, which is a development profile (`APP_DEBUG=true`), so it opens DevTools and shows
 error pages. NativePHP's per-user paths only apply when `app.debug` is off, so a local build keeps its database and
 storage inside the bundled app folder — fine for testing, but not for handing to users. Use the GitHub Actions
