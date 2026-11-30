@@ -174,8 +174,10 @@ The `kawayanmedia/attendance` path repository is the exception: its source direc
 NativePHP runs `composer install --no-dev` inside the copied app and Composer resolves the package from that path.
 Composer normally symlinks path repositories, and on Windows it junctions them — a junction survives neither the copy
 step nor electron-builder, so the package would silently be missing from the installer. The workflow sets
-`COMPOSER_MIRROR_PATH_REPOS=1` to vendor a real copy instead. Use the same variable when building a Windows
-installer locally:
+`COMPOSER_MIRROR_PATH_REPOS=1` to vendor a real copy instead. Never force `options.symlink` on that repository: a
+pinned `symlink` option (in `composer.json` or in the lock file) takes precedence over the variable.
+
+Use the same variable when building a Windows installer locally:
 
 ```bash
 COMPOSER_MIRROR_PATH_REPOS=1 composer install
