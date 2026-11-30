@@ -29,6 +29,7 @@ return [
             ['type' => 'resource', 'key' => 'nosa', 'label' => 'NOSA'],
             ['type' => 'resource', 'key' => 'service-record', 'label' => 'Service Records'],
             ['type' => 'resource', 'key' => 'leave-card', 'label' => 'Leave Cards'],
+            ['type' => 'resource', 'key' => 'leave-card-entry', 'label' => 'Leave Card Entries'],
         ],
     ],
 ];

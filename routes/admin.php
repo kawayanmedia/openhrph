@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\EmployeeMasterFileController;
 use App\Http\Controllers\Admin\ImportTemplateController;
 use App\Http\Controllers\Admin\PasswordResetController;
 use App\Http\Controllers\Admin\RemittanceDownloadController;
+use App\Jurisdictions\Philippines\Government\Http\GovernmentDocumentController;
 use App\Livewire\Admin\AdminDetail;
 use App\Livewire\Admin\AdminForm;
 use App\Livewire\Admin\AdminIndex;
@@ -85,6 +86,17 @@ Route::middleware(['web', 'auth:web,nova', 'can:'.config('admin.gate'), 'demo.ve
 
         Route::get('employees/{employee}/201', [EmployeeFileController::class, 'show'])
             ->name('employees.file');
+
+        Route::get('documents/pds/{employee}', [GovernmentDocumentController::class, 'pds'])
+            ->name('documents.pds');
+        Route::get('documents/service-record/{employee}', [GovernmentDocumentController::class, 'serviceRecord'])
+            ->name('documents.service-record');
+        Route::get('documents/leave-certification/{employee}', [GovernmentDocumentController::class, 'leaveCertification'])
+            ->name('documents.leave-certification');
+        Route::get('documents/statement-of-leave/{employee}', [GovernmentDocumentController::class, 'statementOfLeave'])
+            ->name('documents.statement-of-leave');
+        Route::get('documents/leave-application/{leaveRequest}', [GovernmentDocumentController::class, 'leaveApplication'])
+            ->name('documents.leave-application');
 
         Route::post('logout', function (Request $request) {
             Auth::guard('nova')->logout();

@@ -179,6 +179,34 @@ rule. These are the tables the legacy stores and the `kawayanmedia/pds` and
 `kawayanmedia/leave-forms` services read and write, so they are created for
 every installation and stay empty on a Private one.
 
+### The Kawayan Media packages
+
+The three document packages are framework-agnostic, so the application binds
+their storage seams to the shared tables in `AppServiceProvider::register()`:
+
+| Interface | Implementation | Tables |
+| --- | --- | --- |
+| `LeaveForms\Contract\LeaveStoreInterface` | `Government\Legacy\LegacyLeaveStore` | `leave_applications`, `leave_card`, `compensatory_timeoffs`, `manual_log`, `timesheets` |
+| `DtrPdf\Contract\DtrStoreInterface` | `Government\Legacy\TimesheetDtrStore` | `timesheets`, `leave_card` |
+| `Pds\Contract\PdsStoreInterface` | `Government\Legacy\EloquentPdsStore` | `pds_*` |
+| `Pds\Contract\PdsRepositoryInterface` | `Government\Legacy\EloquentPdsRepository` | `pds_*`, `employees` |
+
+The write side stays behind `App\Jurisdictions\Philippines\Government\Services\LeaveCardPoster`:
+
+- `postApprovedLeave()` runs from `ApproveLeaveJob` and spends VL, SL or WOP on the card;
+- `postUndertimeForMonth()` runs from `ProcessPayrollJob` and writes the month's
+  `UT-` row through `DtrRecorder::postUndertime()`;
+- `leave-card:undertime` and `leave-card:applications` repair history.
+
+All card writes are tenant-scoped (the stores resolve the company from
+`TenantContext`) and no-op unless the company is Government. `DtrReportBuilder`
+still uses `NullTardinessStore`, so printing a DTR never rewrites payroll data.
+
+The printed forms are served by `Admin\GovernmentDocumentController` under
+`admin/documents/*`; the leave forms are built by
+`Government\Services\GovernmentLeaveForms`, and the PDS by
+`PdsGenerator` with the repository above.
+
 ### Catalogues
 
 `App\Sectors\Catalogues\SectorCatalogue` is the single entry point used by the

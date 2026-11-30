@@ -2,16 +2,19 @@
 
 namespace App\Jurisdictions\Philippines\Government\Models;
 
+use App\Models\Concerns\BelongsToTenant;
+use App\Models\Employee;
 use App\Scopes\FilterScope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class LeaveCard extends Model
 {
+    use BelongsToTenant;
     use FilterScope;
     use SoftDeletes;
 
-    protected $fillable = ['employee_id', 'name', 'code', 'account_number'];
+    protected $fillable = ['company_id', 'employee_id', 'name', 'code', 'account_number'];
 
     /**
      * The "booted" method of the model.

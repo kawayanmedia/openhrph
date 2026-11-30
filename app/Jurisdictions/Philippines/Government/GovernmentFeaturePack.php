@@ -9,6 +9,7 @@ use App\Jurisdictions\Philippines\Government\Admin\Resources\AssumptionRecord;
 use App\Jurisdictions\Philippines\Government\Admin\Resources\HrmpsbCommittee;
 use App\Jurisdictions\Philippines\Government\Admin\Resources\HrmpsbMember;
 use App\Jurisdictions\Philippines\Government\Admin\Resources\LeaveCard;
+use App\Jurisdictions\Philippines\Government\Admin\Resources\LeaveCardEntry;
 use App\Jurisdictions\Philippines\Government\Admin\Resources\Nosa;
 use App\Jurisdictions\Philippines\Government\Admin\Resources\PersonnelAction;
 use App\Jurisdictions\Philippines\Government\Admin\Resources\PlantillaItem;
@@ -20,6 +21,8 @@ use App\Jurisdictions\Philippines\Government\Admin\Resources\SalaryGrade;
 use App\Jurisdictions\Philippines\Government\Admin\Resources\ServiceRecord;
 use App\Jurisdictions\Philippines\Government\Console\Commands\GeneratePlantillaItemsCommand;
 use App\Jurisdictions\Philippines\Government\Console\Commands\GenerateSalaryGradeCommand;
+use App\Jurisdictions\Philippines\Government\Console\Commands\LeaveCardApplications;
+use App\Jurisdictions\Philippines\Government\Console\Commands\LeaveCardUndertime;
 use App\Jurisdictions\Philippines\Government\Console\Commands\PayrollLoyaltyAwards;
 use App\Jurisdictions\Philippines\Government\Console\Commands\PayrollStepIncrements;
 use App\Jurisdictions\Philippines\Government\Console\Commands\PayrollTerminalLeave;
@@ -53,6 +56,7 @@ final class GovernmentFeaturePack implements SectorFeaturePack
             Nosa::class,
             ServiceRecord::class,
             LeaveCard::class,
+            LeaveCardEntry::class,
         ];
     }
 
@@ -71,6 +75,8 @@ final class GovernmentFeaturePack implements SectorFeaturePack
             PayrollStepIncrements::class,
             PayrollLoyaltyAwards::class,
             PayrollTerminalLeave::class,
+            LeaveCardUndertime::class,
+            LeaveCardApplications::class,
         ];
     }
 

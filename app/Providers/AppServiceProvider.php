@@ -6,6 +6,10 @@ use App\Events\Workflow\WorkflowInstanceDecided;
 use App\Events\Workflow\WorkflowTaskAssigned;
 use App\Imports\OpenHrWorkbook;
 use App\Imports\Workbook\WorkbookDefinition;
+use App\Jurisdictions\Philippines\Government\Legacy\EloquentPdsRepository;
+use App\Jurisdictions\Philippines\Government\Legacy\EloquentPdsStore;
+use App\Jurisdictions\Philippines\Government\Legacy\LegacyLeaveStore;
+use App\Jurisdictions\Philippines\Government\Legacy\TimesheetDtrStore;
 use App\Models\Company;
 use App\Models\Employee;
 use App\Models\Holiday;
@@ -38,6 +42,10 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
+use KawayanMedia\DtrPdf\Contract\DtrStoreInterface;
+use KawayanMedia\LeaveForms\Contract\LeaveStoreInterface;
+use KawayanMedia\Pds\Contract\PdsRepositoryInterface;
+use KawayanMedia\Pds\Contract\PdsStoreInterface;
 use Laravel\Pennant\Feature;
 use Lorisleiva\Actions\Facades\Actions;
 use Spatie\MediaLibrary\MediaCollections\Events\MediaHasBeenAddedEvent;
@@ -61,6 +69,14 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(ModuleFlags::class);
 
         $this->app->bind(WorkbookDefinition::class, OpenHrWorkbook::class);
+
+        // The Kawayan Media packages are framework-agnostic, so the host binds
+        // their storage seams to the application tables. Scoped, not singleton,
+        // because the stores resolve the tenant from the request context.
+        $this->app->scoped(LeaveStoreInterface::class, LegacyLeaveStore::class);
+        $this->app->scoped(DtrStoreInterface::class, TimesheetDtrStore::class);
+        $this->app->scoped(PdsStoreInterface::class, EloquentPdsStore::class);
+        $this->app->scoped(PdsRepositoryInterface::class, EloquentPdsRepository::class);
     }
 
     /**

@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Jurisdictions\Philippines\Government\Services\LeaveCardPoster;
 use App\Models\Employee;
 use App\Models\Holiday;
 use App\Models\LeaveLedger;
@@ -81,6 +82,7 @@ class ApproveLeaveJob implements ShouldQueue
             : ($isUnpaidType ? 0.0 : PHP_FLOAT_MAX);
         $unpaidRemaining = (float) ($this->leaveRequest->days_without_pay ?? 0);
         $paidDaysWritten = 0.0;
+        $unpaidDaysWritten = 0.0;
 
         $dates = CarbonPeriod::create($this->leaveRequest->date_from, $this->leaveRequest->date_to);
 
@@ -109,6 +111,7 @@ class ApproveLeaveJob implements ShouldQueue
                 $paidDaysWritten += $fraction;
             } else {
                 $unpaidRemaining -= $fraction;
+                $unpaidDaysWritten += $fraction;
             }
 
             $timesheet->is_leave = true;
@@ -152,6 +155,10 @@ class ApproveLeaveJob implements ShouldQueue
 
             $employee->save();
         }
+
+        // The CSC leave card is the official Government record, so the same
+        // approval posts its own VL/SL/WOP row.
+        app(LeaveCardPoster::class)->postApprovedLeave($this->leaveRequest, $paidDaysWritten, $unpaidDaysWritten);
     }
 
     /**

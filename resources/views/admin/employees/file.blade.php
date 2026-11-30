@@ -12,7 +12,10 @@
 <x-layouts.print :title="'201 File · '.$employee->fullname">
     <div class="mb-4 flex flex-wrap items-center justify-between gap-2 no-print">
         <a href="{{ url()->previous() }}" class="ui-btn-secondary">&larr; Back</a>
-        <div class="flex gap-2">
+        <div class="flex flex-wrap gap-2">
+            @foreach (\App\Jurisdictions\Philippines\Government\Support\EmployeeDocuments::links($employee) as $document)
+                <a href="{{ route($document['route'], $employee) }}" target="_blank" rel="noopener" class="ui-btn-secondary">{{ $document['label'] }}</a>
+            @endforeach
             <a href="{{ route('admin.reports.employee-master-file') }}" class="ui-btn-secondary">Master file</a>
             <button type="button" onclick="window.print()" class="ui-btn-primary">Print / Save PDF</button>
         </div>

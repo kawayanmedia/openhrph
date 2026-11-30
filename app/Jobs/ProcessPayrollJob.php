@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Jurisdictions\Philippines\Government\Services\LeaveCardPoster;
 use App\Models\Payroll;
 use App\Models\PayrollDate;
 use App\Services\Payroll\Engine\EngineManager;
@@ -71,6 +72,22 @@ class ProcessPayrollJob implements ShouldQueue
             'total_employees' => $employees ?: $result->employees,
             'failed_reason' => null,
         ])->save();
+
+        $this->postLeaveCardUndertime();
+    }
+
+    /**
+     * Government payroll also records the month's late and undertime minutes on
+     * the leave card. The payroll rows are already written, so a card failure is
+     * reported but never marks the run as failed.
+     */
+    private function postLeaveCardUndertime(): void
+    {
+        try {
+            app(LeaveCardPoster::class)->postUndertimeForPayroll($this->payroll);
+        } catch (Throwable $exception) {
+            report($exception);
+        }
     }
 
     public function failed(?Throwable $exception): void

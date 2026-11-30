@@ -48,7 +48,20 @@ Service records are used by retirement eligibility, GSIS claims, and terminal-le
 
 ## Leave cards
 
-**Government → Leave Cards**
+**Government → Leave Cards** holds one card header per employee (name, code, account number).
+**Government → Leave Card Entries** is the official CSC ledger underneath it.
+
+The ledger is written for you; you do not type the entries:
+
+- **Approved leave** posts a VL or SL row with the days the approval marked on the timesheet. Leave
+  without pay posts to the absence-without-pay column and is labelled `(WOP)`.
+- **Payroll** posts one undertime row per employee and month (`UT-days-hours-minutes`), built from the
+  late and undertime minutes on the timesheets. The row is dated on the last day of the month.
+- **Leave credits** are posted with **Post Leave Earnings** (1.25 days a month, or 0.625 per
+  semi-monthly cut-off).
+
+An undertime row is charged to credits only when the `tardy_autodeduct` setting is `yes`; otherwise it
+is recorded but inactive. The row removes itself when the month's minutes return to zero.
 
 Leave cards record government leave balances and entries. They support:
 
@@ -58,6 +71,28 @@ Leave cards record government leave balances and entries. They support:
 
 Check the leave card before approving terminal leave. The retirement calculation records the reviewed
 days and daily rate; it does not replace the official leave card.
+
+Two repair commands rebuild the ledger without touching payroll:
+
+```bash
+php artisan leave-card:undertime 2026 3 --company=1           # report what would be written
+php artisan leave-card:undertime 2026 3 --company=1 --apply   # write it
+php artisan leave-card:applications 2026-01-01 2026-06-30 --apply
+```
+
+`leave-card:applications` backfills approved applications that were imported from the old system and
+never reached the card.
+
+### Printable forms
+
+The employee 201 file (`Employees → employee → 201 file`) has the Government toolbar:
+
+- **PDS (CS Form 212)** — the four-page Personal Data Sheet,
+- **Service record** — the CSC service record from the service record entries,
+- **Leave certification** — the certificate of leave credits,
+- **Statement of leave** — the year-by-year statement with the forwarded balance and money value.
+
+An approved or pending leave request also has **Print CS Form 6** on its actions.
 
 ## PDS and 201 file
 

@@ -40,7 +40,7 @@ the installation jurisdiction.
 | Appointments | Appointments, Appointment Documents, CSC Actions, Assumptions |
 | Personnel | Personnel Actions |
 | Selection board | HRMPSB Committees, HRMPSB Members, Deliberations |
-| Reference | Salary Grades, NOSA, Service Records, Leave Cards |
+| Reference | Salary Grades, NOSA, Service Records, Leave Cards, Leave Card Entries |
 
 The same employee record is used by the PDS/201 file and payroll. Government HR screens add the
 plantilla, appointment, and personnel-action layer on top of that shared record.

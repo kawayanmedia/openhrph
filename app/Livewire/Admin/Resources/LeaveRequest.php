@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Resources;
 
+use App\Jurisdictions\Philippines\Government\Support\GovernmentActions;
 use App\Livewire\Admin\Actions\ApproveLeave;
 use App\Livewire\Admin\Actions\RejectLeave;
 use App\Livewire\Admin\Fields\Badge;
@@ -114,6 +115,7 @@ class LeaveRequest extends Resource
         return [
             new ApproveLeave,
             new RejectLeave,
+            ...GovernmentActions::leaveRequest($request),
         ];
     }
 
