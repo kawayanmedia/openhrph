@@ -5,8 +5,9 @@ namespace App\Livewire\Admin\Support;
 use App\Jurisdictions\Support\JurisdictionManager;
 use App\Livewire\Admin\Resource;
 use App\Sectors\SectorManager;
-use App\Support\Features\ModuleFlags;
+use App\Support\Features\ModuleAccess;
 use App\Support\Installation\Installation;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Symfony\Component\Finder\Finder;
 
@@ -28,7 +29,8 @@ class ResourceRegistry
     }
 
     /**
-     * A resource owned by a disabled HR module is unreachable.
+     * A resource owned by a disabled module, or by a module the signed-in
+     * user's group cannot use, is unreachable.
      */
     protected static function moduleAllows(string $class): bool
     {
@@ -38,7 +40,7 @@ class ResourceRegistry
             return true;
         }
 
-        return app(ModuleFlags::class)->enabled($module);
+        return app(ModuleAccess::class)->allows(Auth::user(), $module);
     }
 
     /**

@@ -1,5 +1,6 @@
 @php
     $sections = \App\Livewire\Admin\Support\Navigation::sections();
+    $pins = \App\Livewire\Admin\Support\Navigation::pins();
     $current = fn (string $url) => request()->is(trim($url, '/').'*');
 @endphp
 
@@ -14,6 +15,24 @@
     </div>
 
     <nav class="flex-1 space-y-1 overflow-y-auto px-3 py-4" aria-label="Main">
+        @if ($pins->isNotEmpty())
+            <div class="pb-2">
+                <div class="flex items-center justify-between px-3 pb-1">
+                    <p class="text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-slate-500">Pinned</p>
+                    <a href="{{ route('admin.setup.navigation') }}" class="text-[0.65rem] text-slate-500 hover:text-teal-300" title="Customize navigation">Edit</a>
+                </div>
+
+                @foreach ($pins as $pin)
+                    <a href="{{ $pin['url'] }}"
+                       class="ui-nav-link {{ $current($pin['url']) ? 'ui-nav-link-active' : 'ui-nav-link-idle' }}"
+                       title="{{ $pin['label'] }}">
+                        <span class="h-1.5 w-1.5 rounded-full bg-teal-400"></span>
+                        <span class="truncate">{{ $pin['label'] }}</span>
+                    </a>
+                @endforeach
+            </div>
+        @endif
+
         @foreach ($sections as $section)
             @if (isset($section['url']))
                 <a href="{{ $section['url'] }}"
@@ -65,6 +84,13 @@
     </nav>
 
     <div class="border-t border-white/5 p-3">
+        <a href="{{ route('admin.setup.navigation') }}"
+           class="ui-nav-link mb-2 {{ request()->routeIs('admin.setup.navigation') ? 'ui-nav-link-active' : 'ui-nav-link-idle' }}"
+           title="Customize navigation">
+            <span class="h-1.5 w-1.5 rounded-full bg-slate-500"></span>
+            <span class="truncate">Customize navigation</span>
+        </a>
+
         @if (\App\Services\Desktop\DesktopEnvironment::isRunning())
             <a href="{{ route('admin.updates') }}"
                class="ui-nav-link mb-2 {{ request()->routeIs('admin.updates') ? 'ui-nav-link-active' : 'ui-nav-link-idle' }}"

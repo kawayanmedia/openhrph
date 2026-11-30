@@ -13,11 +13,14 @@ use App\Livewire\Admin\Resources\Office;
 use App\Livewire\Admin\Resources\PayRoll;
 use App\Livewire\Admin\Resources\User;
 use App\Livewire\Admin\Support\Navigation;
+use App\Livewire\Admin\Support\ResourceRegistry;
 use App\Models\Company;
 use App\Models\User as UserModel;
+use App\Support\Features\ModuleAccess;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 
 /**
@@ -88,6 +91,8 @@ final class GlobalSearchService
             ['label' => 'Sector settings', 'description' => 'Government or private policies', 'url' => "/{$path}/settings/sector"],
             ['label' => 'Leave settings', 'description' => 'Leave policies and balances', 'url' => "/{$path}/settings/leave"],
             ['label' => 'Features', 'description' => 'Turn HR modules on or off', 'url' => "/{$path}/settings/features"],
+            ['label' => 'Choose modules', 'description' => 'Choose only the HR modules your team uses', 'url' => "/{$path}/setup/modules"],
+            ['label' => 'Customize navigation', 'description' => 'Pin the screens you use every day', 'url' => "/{$path}/setup/navigation"],
         ];
 
         if ($user->can('create', Company::class)) {
@@ -99,6 +104,7 @@ final class GlobalSearchService
         }
 
         return collect($actions)
+            ->filter(fn (array $action): bool => Navigation::allowsUrl($action['url']))
             ->filter(fn (array $action): bool => Str::contains(Str::lower($action['label'].' '.$action['description']), Str::lower($term)))
             ->map(fn (array $action): array => [
                 'group' => 'Quick actions',
@@ -161,6 +167,10 @@ final class GlobalSearchService
         $tenantId = (int) (app(TenantContext::class)->id() ?? $user->company_id);
 
         foreach (self::RECORD_RESOURCES as $key => $class) {
+            if (! $this->resourceIsVisible($key)) {
+                continue;
+            }
+
             if (! $class::allows('viewAny', $class::$model)) {
                 continue;
             }
@@ -192,6 +202,22 @@ final class GlobalSearchService
         }
 
         return $results;
+    }
+
+    /**
+     * A record group is searchable only while its module is enabled.
+     */
+    private function resourceIsVisible(string $key): bool
+    {
+        $class = ResourceRegistry::find($key);
+
+        if ($class === null) {
+            return false;
+        }
+
+        $module = $class::$module ?? null;
+
+        return $module === null || app(ModuleAccess::class)->allows(Auth::user(), $module);
     }
 
     /**

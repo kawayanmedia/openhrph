@@ -2,7 +2,9 @@
 
 namespace App\Livewire\Admin\Metrics;
 
+use App\Enums\HrModule;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 abstract class Metric
 {
@@ -13,9 +15,26 @@ abstract class Metric
         return $this->name ?: class_basename(static::class);
     }
 
+    /**
+     * Optional HR module that owns this metric. The dashboard hides the card
+     * when the module is disabled or the user's group cannot use it.
+     */
+    public function module(): ?HrModule
+    {
+        return null;
+    }
+
+    /**
+     * Optional menu permission key required to see this card.
+     */
+    public function permission(): ?string
+    {
+        return null;
+    }
+
     public function uriKey(): string
     {
-        return \Illuminate\Support\Str::kebab(class_basename(static::class));
+        return Str::kebab(class_basename(static::class));
     }
 
     /**

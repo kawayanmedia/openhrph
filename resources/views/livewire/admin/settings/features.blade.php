@@ -24,53 +24,88 @@
             </div>
 
             <div class="ui-form-card">
-                <div class="ui-form-card-header">
-                    <h2 class="text-base font-semibold text-navy-900 dark:text-white">HR modules</h2>
-                    <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                        Changes apply to every company in the installation.
-                    </p>
+                <div class="ui-form-card-header flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                        <h2 class="text-base font-semibold text-navy-900 dark:text-white">HR modules</h2>
+                        <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                            Changes apply to every company in the installation.
+                        </p>
+                    </div>
+                    <a href="{{ route('admin.setup.modules') }}" class="ui-btn-secondary">Choose modules</a>
                 </div>
 
-                <ul class="divide-y divide-slate-100 dark:divide-navy-800">
-                    @foreach ($modules as $module)
-                        <li class="flex items-start justify-between gap-4 px-6 py-4" wire:key="module-{{ $module['module']->value }}">
-                            <div class="min-w-0">
-                                <div class="flex flex-wrap items-center gap-2">
-                                    <p class="text-sm font-semibold text-navy-900 dark:text-white">{{ $module['label'] }}</p>
-                                    <span class="{{ $module['enabled']
-                                            ? 'bg-teal-50 text-teal-700 dark:bg-teal-500/10 dark:text-teal-300'
-                                            : 'bg-slate-100 text-slate-600 dark:bg-navy-800 dark:text-slate-400' }}
-                                            rounded-full px-2 py-0.5 text-[11px] font-medium">
-                                        {{ $module['enabled'] ? 'Enabled' : 'Disabled' }}
-                                    </span>
-                                    @if ($module['locked'])
-                                        <span class="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
-                                            Set by .env
-                                        </span>
-                                    @endif
-                                </div>
-                                <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ $module['description'] }}</p>
-                                <p class="mt-1 font-mono text-[11px] text-slate-400 dark:text-slate-500">{{ $module['feature'] }}</p>
-                            </div>
+                @php($idleModules = collect($modules)->filter(fn (array $module): bool => $module['enabled'] && $module['idle']))
 
-                            <button type="button"
-                                    wire:click="toggleModule('{{ $module['module']->value }}')"
-                                    wire:loading.attr="disabled"
-                                    wire:target="toggleModule"
-                                    role="switch"
-                                    aria-checked="{{ $module['enabled'] ? 'true' : 'false' }}"
-                                    aria-label="{{ $module['enabled'] ? 'Disable' : 'Enable' }} the {{ $module['label'] }} module"
-                                    @disabled($module['locked'])
-                                    @if ($module['locked']) title="Pinned by HR_MODULES_DISABLED / HR_MODULES_ENABLED in .env" @endif
-                                    class="{{ $module['enabled'] ? 'bg-teal-600' : 'bg-slate-300 dark:bg-navy-700' }}
-                                           relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition
-                                           focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 disabled:cursor-not-allowed disabled:opacity-50">
-                                <span class="{{ $module['enabled'] ? 'translate-x-5' : 'translate-x-0.5' }}
-                                             inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition"></span>
-                            </button>
-                        </li>
-                    @endforeach
-                </ul>
+                @if ($idleModules->isNotEmpty())
+                    <div class="border-t border-amber-100 bg-amber-50/60 px-6 py-3 text-sm text-amber-800 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-200">
+                        <span class="font-medium">{{ $idleModules->count() }} enabled {{ \Illuminate\Support\Str::plural('module', $idleModules->count()) }} not used in 90 days:</span>
+                        {{ $idleModules->pluck('label')->implode(', ') }}.
+                        Hiding them keeps the menu focused; their records are kept.
+                    </div>
+                @endif
+
+                @foreach (collect($modules)->groupBy('category') as $category => $categoryModules)
+                    <div class="border-t border-slate-100 px-6 py-4 dark:border-navy-800">
+                        <h3 class="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ $category }}</h3>
+
+                        <ul class="space-y-4">
+                            @foreach ($categoryModules as $module)
+                                <li class="flex items-start justify-between gap-4" wire:key="module-{{ $module['module']->value }}">
+                                    <div class="min-w-0">
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <p class="text-sm font-semibold text-navy-900 dark:text-white">{{ $module['label'] }}</p>
+                                            <span class="{{ $module['enabled']
+                                                    ? 'bg-teal-50 text-teal-700 dark:bg-teal-500/10 dark:text-teal-300'
+                                                    : 'bg-slate-100 text-slate-600 dark:bg-navy-800 dark:text-slate-400' }}
+                                                    rounded-full px-2 py-0.5 text-[11px] font-medium">
+                                                {{ $module['enabled'] ? 'Enabled' : 'Disabled' }}
+                                            </span>
+                                            @if ($module['locked'])
+                                                <span class="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
+                                                    Set by .env
+                                                </span>
+                                            @endif
+                                            @if (! empty($module['requires']))
+                                                <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600 dark:bg-navy-800 dark:text-slate-400">
+                                                    Requires {{ implode(', ', $module['requires']) }}
+                                                </span>
+                                            @endif
+                                        </div>
+                                        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ $module['description'] }}</p>
+                                        <p class="mt-1 text-[11px] text-slate-400 dark:text-slate-500">
+                                            {{ $module['last_used'] ? 'Last used '.$module['last_used']->diffForHumans() : 'Not used yet' }}
+                                            @if ($module['enabled'] && $module['idle'])
+                                                · <span class="font-medium text-amber-600 dark:text-amber-400">Unused</span>
+                                            @endif
+                                        </p>
+                                        @if (! empty($module['unlocks']))
+                                            <p class="mt-1 text-[11px] text-slate-400 dark:text-slate-500">
+                                                Turning this off also turns off {{ implode(', ', $module['unlocks']) }}.
+                                            </p>
+                                        @endif
+                                        <p class="mt-1 font-mono text-[11px] text-slate-400 dark:text-slate-500">{{ $module['feature'] }}</p>
+                                    </div>
+
+                                    <button type="button"
+                                            wire:click="toggleModule('{{ $module['module']->value }}')"
+                                            wire:loading.attr="disabled"
+                                            wire:target="toggleModule('{{ $module['module']->value }}')"
+                                            role="switch"
+                                            aria-checked="{{ $module['enabled'] ? 'true' : 'false' }}"
+                                            aria-label="{{ $module['enabled'] ? 'Disable' : 'Enable' }} the {{ $module['label'] }} module"
+                                            @disabled($module['locked'])
+                                            @if ($module['locked']) title="Pinned by HR_MODULES_DISABLED / HR_MODULES_ENABLED in .env" @endif
+                                            class="{{ $module['enabled'] ? 'bg-teal-600' : 'bg-slate-300 dark:bg-navy-700' }}
+                                                   relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition
+                                                   focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 disabled:cursor-not-allowed disabled:opacity-50">
+                                        <span class="{{ $module['enabled'] ? 'translate-x-5' : 'translate-x-0.5' }}
+                                                     inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition"></span>
+                                    </button>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endforeach
             </div>
         </div>
     </div>

@@ -19,6 +19,7 @@ class Group extends Model
 
     protected $casts = [
         'permissions' => 'array',
+        'module_access' => 'array',
     ];
 
     /**

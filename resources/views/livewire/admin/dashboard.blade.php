@@ -7,6 +7,18 @@
         <p class="text-sm text-slate-400">{{ now()->format('l, M d, Y') }}</p>
     </div>
 
+    @unless ($modulesConfigured)
+        <div class="mb-6 flex flex-col gap-4 rounded-lg border border-teal-200 bg-teal-50/60 p-5 sm:flex-row sm:items-center dark:border-teal-500/30 dark:bg-teal-500/10">
+            <div class="min-w-0 flex-1">
+                <p class="text-sm font-semibold text-slate-900 dark:text-white">Choose the modules you need</p>
+                <p class="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
+                    Keep the menu focused on what your team uses. You can change this any time.
+                </p>
+            </div>
+            <a href="{{ route('admin.setup.modules') }}" class="ui-btn-primary shrink-0">Choose modules</a>
+        </div>
+    @endunless
+
     @if (! $readiness['is_ready'])
         <div class="mb-6 flex flex-col gap-4 rounded-lg border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center">
             <div class="flex min-w-0 flex-1 items-center gap-4">

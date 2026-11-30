@@ -80,6 +80,15 @@ flowchart LR
     Detail --> Views
 ```
 
+### Modules
+
+The admin is modular. Core HR is always on; optional modules are declared on
+`App\Enums\HrModule` with a category and dependencies. `ModuleFlags` stores the
+installation switches, and `Navigation`, `ResourceRegistry`, the command palette
+and dashboard metrics all apply one rule: module enabled **and** group access
+**and** not hidden by the company **and** permission granted. See
+[HR modules](modules.md).
+
 ### Resources
 
 `App\Livewire\Admin\Resource` is the base class. A resource declares:

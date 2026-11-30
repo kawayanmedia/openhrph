@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Resources;
 
+use App\Enums\HrModule;
 use App\Livewire\Admin\Fields\BooleanGroup;
 use App\Livewire\Admin\Fields\ID;
 use App\Livewire\Admin\Fields\Text;
@@ -49,6 +50,10 @@ class Group extends Resource
             BooleanGroup::make('Menu and Permissions', 'permissions')
                 ->options(group_access())
                 ->help('Select the areas this group may access.'),
+
+            BooleanGroup::make('Module access', 'module_access')
+                ->options(HrModule::options())
+                ->help('Leave empty for every enabled module. Narrow it to the modules this team works in.'),
         ];
     }
 

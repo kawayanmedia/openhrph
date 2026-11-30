@@ -8,6 +8,7 @@ use App\Livewire\Admin\Filters\Filter;
 use App\Livewire\Admin\Support\FormData;
 use App\Livewire\Admin\Support\ResourceRegistry;
 use App\Models\AdminSavedView;
+use App\Support\Features\ModuleUsage;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -78,6 +79,10 @@ class AdminIndex extends Component
         $this->resource = ResourceRegistry::resolve($resource);
 
         $this->resource::authorize('viewAny', $this->resource::$model);
+
+        if ($module = $this->resource::$module) {
+            app(ModuleUsage::class)->touch($module);
+        }
     }
 
     public function render()

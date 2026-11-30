@@ -74,6 +74,7 @@ This guide is for developers, integrators, and system administrators who build, 
 | Change the import template or add an import sheet | `app/Imports/` and `docs/developer-guide/data-import.md` |
 | Change device protocols, ADMS, or attendance ingestion | `kawayanmedia/attendance/src` and `docs/developer-guide/attendance-devices.md` |
 | Change the admin menu | `config/admin.php` and `app/Livewire/Admin/Support/Navigation.php` |
+| Add, remove or gate an HR module | `app/Enums/HrModule.php`, `app/Support/Features/`, and `docs/developer-guide/modules.md` |
 | Change payroll rules | `payroll-engine/internal/` and `config/payroll.php` |
 | Add or change a country | `app/Jurisdictions/`, `config/jurisdictions.php`, and `docs/developer-guide/jurisdictions.md` |
 | Change sector rules or catalogues | `app/Sectors/`, the jurisdiction's `Config/sector.php`, and `docs/developer-guide/sectors.md` |

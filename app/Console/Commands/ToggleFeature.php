@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Enums\HrModule;
+use App\Exceptions\ModuleDependencyException;
 use App\Support\Features\ModuleFlags;
 use Illuminate\Console\Command;
 
@@ -39,11 +40,23 @@ class ToggleFeature extends Command
         if ($state === 'reset') {
             $flags->reset($module);
         } elseif (in_array($state, ['enable', 'enabled', 'on', '1', 'true'], true)) {
-            $flags->set($module, true);
+            $flags->setWithDependencies($module, true);
         } elseif (in_array($state, ['disable', 'disabled', 'off', '0', 'false'], true)) {
-            $flags->set($module, false);
+            try {
+                $flags->setWithDependencies($module, false);
+            } catch (ModuleDependencyException $exception) {
+                $this->components->error($exception->getMessage());
+
+                return self::FAILURE;
+            }
         } elseif ($state === 'toggle') {
-            $flags->set($module, $flags->disabled($module));
+            try {
+                $flags->setWithDependencies($module, $flags->disabled($module));
+            } catch (ModuleDependencyException $exception) {
+                $this->components->error($exception->getMessage());
+
+                return self::FAILURE;
+            }
         } else {
             $this->error('Unknown state ['.$state.']. Use enable, disable, toggle, or reset.');
 

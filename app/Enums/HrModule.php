@@ -46,6 +46,35 @@ enum HrModule: string
         return self::tryFrom(substr($name, strlen(self::FEATURE_PREFIX)));
     }
 
+    /**
+     * The category the setup wizard and Features page group this module under.
+     */
+    public function category(): ModuleCategory
+    {
+        return match ($this) {
+            self::Recruitment, self::Performance, self::Learning => ModuleCategory::Talent,
+            self::Employment, self::Separation, self::Retirement => ModuleCategory::People,
+            self::Workforce => ModuleCategory::Operations,
+            self::Compliance => ModuleCategory::Compliance,
+        };
+    }
+
+    /**
+     * Modules that must be enabled for this module to work.
+     *
+     * Enabling a module enables its dependencies; disabling a module with
+     * enabled dependents requires a cascade.
+     *
+     * @return array<int, self>
+     */
+    public function dependsOn(): array
+    {
+        return match ($this) {
+            self::Separation, self::Retirement => [self::Employment],
+            default => [],
+        };
+    }
+
     public function label(): string
     {
         return match ($this) {

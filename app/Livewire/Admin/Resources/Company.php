@@ -2,11 +2,13 @@
 
 namespace App\Livewire\Admin\Resources;
 
+use App\Livewire\Admin\Fields\BooleanGroup;
 use App\Livewire\Admin\Fields\Date;
 use App\Livewire\Admin\Fields\ID;
 use App\Livewire\Admin\Fields\Select;
 use App\Livewire\Admin\Fields\Text;
 use App\Livewire\Admin\Resource;
+use App\Livewire\Admin\Support\Navigation;
 use App\Models\Company as CompanyModel;
 use App\Services\Company\CompanyProvisioner;
 use App\Support\Installation\Installation;
@@ -143,6 +145,11 @@ class Company extends Resource
 
             Text::make('Line of Business', 'line_business')
                 ->hideFromIndex(),
+
+            BooleanGroup::make('Hidden menu items', 'hidden_menu')
+                ->options(Navigation::hideableItems())
+                ->help('Hide these entries for this company only. Modules stay enabled for the installation, and no data is deleted.')
+                ->onlyOnForms(),
         ];
     }
 

@@ -6,6 +6,7 @@ use App\Models\Company;
 use App\Services\Demo\DemoWorkspaceSeeder;
 use App\Services\Desktop\DesktopEnvironment;
 use App\Services\Payroll\PayrollReadiness;
+use App\Support\Features\ModuleFlags;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -67,6 +68,7 @@ class GettingStarted extends Component
         return view('livewire.admin.getting-started', [
             'readiness' => app(PayrollReadiness::class)->summary(),
             'canLoadSampleData' => $this->canLoadSampleData(),
+            'modulesConfigured' => app(ModuleFlags::class)->configured(),
         ])->title('Getting started');
     }
 

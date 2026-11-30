@@ -7,13 +7,14 @@ use App\Livewire\Admin\Fields\Field;
 use App\Livewire\Admin\Fields\HasMany;
 use App\Livewire\Admin\Support\FormData;
 use App\Livewire\Admin\Support\ResourceRegistry;
+use App\Support\Features\ModuleUsage;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Symfony\Component\HttpFoundation\Response;
-use Illuminate\Support\Facades\Auth;
 
 class AdminDetail extends Component
 {
@@ -44,6 +45,10 @@ class AdminDetail extends Component
         $this->model = $this->findModel($resourceId);
 
         $this->resource::authorize('view', $this->model);
+
+        if ($module = $this->resource::$module) {
+            app(ModuleUsage::class)->touch($module);
+        }
     }
 
     protected function findModel(mixed $resourceId): Model

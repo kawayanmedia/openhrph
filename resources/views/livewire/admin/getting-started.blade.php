@@ -31,6 +31,18 @@
         $nextAction = $readiness['next_action'];
     @endphp
 
+    @unless ($modulesConfigured)
+        <div class="mb-6 flex flex-col gap-4 rounded-lg border border-teal-200 bg-teal-50/60 p-5 sm:flex-row sm:items-center dark:border-teal-500/30 dark:bg-teal-500/10">
+            <div class="min-w-0 flex-1">
+                <p class="text-sm font-semibold text-navy-900 dark:text-white">Choose the modules you need</p>
+                <p class="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
+                    Start with Core HR and add recruitment, performance, learning or compliance only when your team uses them.
+                </p>
+            </div>
+            <a href="{{ route('admin.setup.modules') }}" class="ui-btn-primary shrink-0">Choose modules</a>
+        </div>
+    @endunless
+
     <div class="ui-card mb-6 overflow-hidden">
         <div class="grid grid-cols-1 items-center gap-6 p-5 sm:p-6 lg:grid-cols-3">
             <div class="flex items-center gap-5">

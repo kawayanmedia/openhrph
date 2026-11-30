@@ -43,6 +43,36 @@ Both editions follow the same structure:
 | HR administration | Performance, learning, retirement, compliance, employee self-service |
 | Settings and help | Settings and access, troubleshooting |
 
+## Choose the modules you need
+
+OpenHR PH starts with **Core HR**: employees, organisation structure, attendance, leave, payroll and
+reports. Optional modules are switched on only when your team uses them, so the menu stays focused.
+
+During installation the setup flow asks which modules you need. You can start from a bundle:
+
+| Bundle | Adds |
+| --- | --- |
+| **Core** | Nothing optional — the everyday HR and payroll workspace |
+| **HR essentials** | Employments, contracts, onboarding and timesheet approvals |
+| **Talent** | Recruitment, employment, separation, performance and learning |
+| **Compliance and retirement** | Compliance sources and rules, plus retirement cases and plans |
+| **Full suite** | Every optional module |
+
+After setup, open **Settings → HR Modules** to change the selection. Hiding a module removes its menu
+entries, screens and search results, but **keeps every record**; switching it back on restores access.
+Modules that depend on another module (separation and retirement need employment) are handled
+automatically.
+
+Two further controls keep the menu small:
+
+- **Per-company hiding** — a company owner can hide specific menu entries under **Companies → Hidden
+  menu items** without changing the installation's modules.
+- **Pinned navigation** — each user can pin the screens they use every day from **Customize
+  navigation**. Pins are private to that user and company.
+
+The **Features** page shows when an enabled module was last used and flags modules that have gone unused
+for 90 days, so you can hide them with confidence.
+
 ## The two interfaces
 
 OpenHR PH has two separate places to work:

@@ -38,6 +38,12 @@ final class Installation
 
     public const KEY_INSTALLED_AT = 'installed_at';
 
+    /**
+     * Set when an admin has chosen which optional HR modules to enable.
+     * Installations created before this setting exist keep every module on.
+     */
+    public const KEY_MODULES_CONFIGURED_AT = 'modules_configured_at';
+
     private const CACHE_KEY = 'installation.settings';
 
     /**

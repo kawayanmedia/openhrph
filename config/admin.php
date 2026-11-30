@@ -174,7 +174,6 @@ return [
                 ['type' => 'resource', 'key' => 'regularization-decision', 'label' => 'Regularization'],
                 ['type' => 'resource', 'key' => 'onboarding-checklist', 'label' => 'Onboarding Checklists'],
                 ['type' => 'resource', 'key' => 'onboarding-task', 'label' => 'Onboarding Tasks'],
-                ['type' => 'resource', 'key' => 'leave-policy-rule', 'label' => 'Leave Policy Rules'],
             ],
         ],
 
@@ -277,11 +276,11 @@ return [
                         ['type' => 'resource', 'key' => 'company-bank', 'label' => 'Payroll Accounts', 'can' => 'general_settings'],
                         ['type' => 'link', 'url' => '/imports', 'label' => 'Data Import'],
                         ['type' => 'link', 'url' => '/settings/sector', 'label' => 'Sector Settings', 'can' => 'general_settings'],
+                        ['type' => 'link', 'url' => '/setup/modules', 'label' => 'HR Modules', 'can' => 'general_settings'],
                         ['type' => 'link', 'url' => '/settings/features', 'label' => 'Features', 'can' => 'general_settings'],
                         ['type' => 'resource', 'key' => 'office', 'label' => 'Office'],
                         ['type' => 'resource', 'key' => 'department', 'label' => 'Department'],
                         ['type' => 'resource', 'key' => 'announcement', 'label' => 'Announcement', 'can' => 'announcements'],
-                        ['type' => 'resource', 'key' => 'job-vacancy', 'label' => 'Job Vacancy', 'can' => 'job_vacancies'],
                     ],
                 ],
                 [
@@ -327,6 +326,7 @@ return [
             'items' => [
                 ['type' => 'link', 'url' => '/settings/leave', 'label' => 'Leave Settings', 'can' => 'leave_settings'],
                 ['type' => 'resource', 'key' => 'leave', 'label' => 'Leave'],
+                ['type' => 'resource', 'key' => 'leave-policy-rule', 'label' => 'Leave Policy Rules'],
             ],
         ],
 

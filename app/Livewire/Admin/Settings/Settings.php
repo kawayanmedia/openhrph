@@ -14,7 +14,9 @@ use App\Livewire\Admin\Fields\Text;
 use App\Models\Payroll;
 use App\Models\Setting;
 use App\Services\Hr\AuditLogger;
+use App\Support\Features\ModuleCatalogue;
 use App\Support\Features\ModuleFlags;
+use App\Support\Features\ModuleUsage;
 use App\Support\Installation\Installation;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
@@ -82,35 +84,68 @@ class Settings extends Component
 
         $enabled = ! $flags->enabled($resolved);
 
-        $flags->set($resolved, $enabled);
+        $changed = $flags->setWithDependencies($resolved, $enabled, cascade: ! $enabled);
 
         app(AuditLogger::class)->record(
             'feature.toggled',
             before: ['enabled' => ! $enabled],
             after: ['enabled' => $enabled],
-            metadata: ['module' => $resolved->value, 'feature' => $resolved->featureName()],
+            metadata: [
+                'module' => $resolved->value,
+                'feature' => $resolved->featureName(),
+                'changed' => array_map(fn (HrModule $module): string => $module->value, $changed),
+            ],
             description: ($enabled ? 'Enabled' : 'Disabled').' the '.$resolved->label().' module',
         );
 
-        session()->flash('admin.saved', $resolved->label().' module '.($enabled ? 'enabled' : 'disabled').'.');
+        $cascaded = array_values(array_filter(
+            $changed,
+            fn (HrModule $module): bool => $module !== $resolved,
+        ));
+
+        $message = $resolved->label().' module '.($enabled ? 'enabled' : 'disabled').'.';
+
+        if ($cascaded !== []) {
+            $message .= ' Also changed: '.implode(', ', array_map(
+                fn (HrModule $module): string => $module->label(),
+                $cascaded,
+            )).'.';
+        }
+
+        session()->flash('admin.saved', $message);
     }
 
     /**
      * The module switches shown on the Features page.
      *
-     * @return array<int, array{module: HrModule, label: string, description: string, feature: string, enabled: bool, locked: bool}>
+     * @return array<int, array{module: HrModule, label: string, description: string, category: string, feature: string, enabled: bool, locked: bool, requires: array<int, string>, unlocks: array<int, string>}>
      */
     protected function moduleStates(): array
     {
         $flags = app(ModuleFlags::class);
+        $catalogue = app(ModuleCatalogue::class);
+        $usage = app(ModuleUsage::class);
+        $summary = $usage->summary();
+        $idle = array_map(fn (HrModule $module): string => $module->value, $usage->idle());
 
         return array_map(fn (HrModule $module): array => [
             'module' => $module,
             'label' => $module->label(),
             'description' => $module->description(),
+            'category' => $module->category()->label(),
             'feature' => $module->featureName(),
             'enabled' => $flags->enabled($module),
             'locked' => $flags->locked($module),
+            'requires' => array_map(
+                fn (HrModule $dependency): string => $dependency->label(),
+                $catalogue->transitiveDependencies($module),
+            ),
+            'unlocks' => array_map(
+                fn (HrModule $dependent): string => $dependent->label(),
+                $catalogue->transitiveDependents($module),
+            ),
+            'last_used' => $summary[$module->value]['last_used'] ?? null,
+            'idle' => in_array($module->value, $idle, true),
         ], HrModule::cases());
     }
 

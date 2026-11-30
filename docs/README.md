@@ -41,6 +41,7 @@ For developers, integrators, and system administrators.
 | --- | --- |
 | [Architecture](developer-guide/architecture.md) | Layers, request flow, admin panels, payroll engine, tenancy, queues, and storage |
 | [HR platform modules](developer-guide/hr-platform.md) | Namespaces, data model, services, admin UI, workflow, tenancy, testing, and extension points for the HR modules |
+| [HR modules](developer-guide/modules.md) | Core vs optional modules, presets, dependencies, per-group access, company hiding, and usage hints |
 | [Multi-tenancy](tenancy.md) | Tenant resolution, scoping rules, queues, cache, storage, and adding tenant tables |
 | [Payroll engine](developer-guide/payroll-engine.md) | Build, run, statutory tables, preview, processing, and fallback driver |
 | [Government and Private sectors](developer-guide/sectors.md) | Sector policy, catalogues, government commands, and the regulatory research matrix |

@@ -3,9 +3,11 @@
 namespace App\Livewire\Admin\Support;
 
 use App\Enums\HrModule;
+use App\Models\AdminNavPin;
 use App\Sectors\SectorManager;
-use App\Support\Features\ModuleFlags;
+use App\Support\Features\ModuleAccess;
 use App\Support\Installation\Installation;
+use App\Support\Tenancy\TenantContext;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
@@ -27,6 +29,10 @@ class Navigation
 
     protected static function normalizeSection(array $section): ?array
     {
+        if (static::hidden($section)) {
+            return null;
+        }
+
         if (! static::canSee($section['can'] ?? null, $section['sector'] ?? $section['sectors'] ?? null, $section['jurisdiction'] ?? null)) {
             return null;
         }
@@ -39,6 +45,7 @@ class Navigation
 
         if (($section['type'] ?? null) === 'dashboard') {
             return [
+                'key' => $section['key'] ?? null,
                 'label' => $section['label'] ?? 'Dashboard',
                 'icon' => $section['icon'] ?? null,
                 'url' => "/{$path}/dashboard",
@@ -50,6 +57,7 @@ class Navigation
 
         if (($section['type'] ?? null) === 'link') {
             return [
+                'key' => $section['key'] ?? null,
                 'label' => $section['label'] ?? '',
                 'icon' => $section['icon'] ?? null,
                 'url' => "/{$path}{$section['url']}",
@@ -66,6 +74,10 @@ class Navigation
 
         $groups = collect($section['groups'] ?? [])
             ->map(function (array $group) {
+                if (static::hidden($group)) {
+                    return null;
+                }
+
                 if (! static::canSee($group['can'] ?? null, $group['sector'] ?? $group['sectors'] ?? null, $group['jurisdiction'] ?? null)) {
                     return null;
                 }
@@ -79,7 +91,7 @@ class Navigation
                     ->filter()
                     ->values();
 
-                return $group;
+                return $group['items']->isEmpty() ? null : $group;
             })
             ->filter()
             ->values();
@@ -89,7 +101,16 @@ class Navigation
             ->filter()
             ->values();
 
+        // A section whose items are all hidden by a module, sector, permission
+        // or company preference should not leave an empty heading behind.
+        $hadContent = ! empty($section['items']) || ! empty($section['groups']) || ! empty($section['trailing']);
+
+        if ($hadContent && $items->isEmpty() && $groups->isEmpty() && $trailing->isEmpty()) {
+            return null;
+        }
+
         return [
+            'key' => $section['key'] ?? null,
             'label' => $section['label'] ?? '',
             'icon' => $section['icon'] ?? null,
             'url' => $section['url'] ?? null,
@@ -101,6 +122,10 @@ class Navigation
 
     protected static function normalizeItem(array $item): ?array
     {
+        if (static::hidden($item)) {
+            return null;
+        }
+
         if (! static::canSee($item['can'] ?? null, $item['sector'] ?? $item['sectors'] ?? null, $item['jurisdiction'] ?? null)) {
             return null;
         }
@@ -137,6 +162,7 @@ class Navigation
         }
 
         return [
+            'key' => $item['key'] ?? null,
             'label' => $label,
             'url' => $url,
             'icon' => $item['icon'] ?? null,
@@ -209,7 +235,7 @@ class Navigation
 
         $resolved = HrModule::tryFrom($module);
 
-        return $resolved === null || app(ModuleFlags::class)->enabled($resolved);
+        return $resolved === null || app(ModuleAccess::class)->allows(Auth::user(), $resolved);
     }
 
     /**
@@ -252,5 +278,170 @@ class Navigation
         }
 
         return false;
+    }
+
+    /**
+     * Whether the signed-in user passes a menu permission key.
+     */
+    public static function allowsPermission(?string $permission): bool
+    {
+        return static::canSee($permission);
+    }
+
+    /**
+     * A stable key for a section, group or menu item.
+     *
+     * Resource items use their resource key, links use their path and other
+     * nodes fall back to a slug of their label.
+     */
+    public static function itemKey(array $node): string
+    {
+        if (! empty($node['key'])) {
+            return (string) $node['key'];
+        }
+
+        if (! empty($node['url'])) {
+            return trim((string) $node['url'], '/');
+        }
+
+        return Str::slug((string) ($node['label'] ?? ''));
+    }
+
+    /**
+     * Whether the installation or the active company has hidden a node.
+     */
+    protected static function hidden(array $node): bool
+    {
+        $candidates = array_values(array_unique(array_filter([
+            $node['key'] ?? null,
+            $node['can'] ?? null,
+            isset($node['url']) ? trim((string) $node['url'], '/') : null,
+            Str::slug((string) ($node['label'] ?? '')),
+        ])));
+
+        $hidden = array_merge(
+            (array) config('admin.hidden_menu', []),
+            static::companyHidden(),
+        );
+
+        return array_intersect($candidates, array_map('strval', $hidden)) !== [];
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    protected static function companyHidden(): array
+    {
+        $company = app(TenantContext::class)->company();
+
+        $hidden = $company?->hidden_menu;
+
+        return is_array($hidden) ? array_values(array_filter(array_map('strval', $hidden))) : [];
+    }
+
+    /**
+     * Every visible menu item keyed by its stable key.
+     *
+     * @return array<string, array{key: string, label: string, url: string, section: string|null}>
+     */
+    public static function flatten(): array
+    {
+        $items = [];
+
+        foreach (static::sections() as $section) {
+            if (($section['url'] ?? null) !== null) {
+                $key = static::itemKey($section);
+
+                $items[$key] = [
+                    'key' => $key,
+                    'label' => (string) $section['label'],
+                    'url' => (string) $section['url'],
+                    'section' => null,
+                ];
+            }
+
+            $collect = function (array $item, string $sectionLabel) use (&$items): void {
+                $key = static::itemKey($item);
+
+                $items[$key] = [
+                    'key' => $key,
+                    'label' => (string) ($item['label'] ?? ''),
+                    'url' => (string) ($item['url'] ?? ''),
+                    'section' => $sectionLabel,
+                ];
+            };
+
+            foreach ($section['items'] as $item) {
+                $collect($item, (string) $section['label']);
+            }
+
+            foreach ($section['groups'] as $group) {
+                foreach ($group['items'] as $item) {
+                    $collect($item, (string) $section['label'].' · '.$group['label']);
+                }
+            }
+
+            foreach ($section['trailing'] as $item) {
+                $collect($item, (string) $section['label']);
+            }
+        }
+
+        return $items;
+    }
+
+    /**
+     * The menu keys a company can hide, keyed by their stable key.
+     *
+     * @return array<string, string>
+     */
+    public static function hideableItems(): array
+    {
+        return collect(static::flatten())
+            ->map(fn (array $item): string => trim(($item['section'] ? $item['section'].' · ' : '').$item['label']))
+            ->all();
+    }
+
+    /**
+     * Whether a URL is reachable from the signed-in user's filtered menu.
+     */
+    public static function allowsUrl(string $url): bool
+    {
+        return collect(static::flatten())->contains(
+            fn (array $item): bool => $item['url'] === $url,
+        );
+    }
+
+    /**
+     * The signed-in user's pinned menu items, resolved against the live menu.
+     *
+     * Pins whose module, permission or company visibility changed drop out.
+     *
+     * @return Collection<int, array{key: string, label: string, url: string, section: string|null}>
+     */
+    public static function pins(): Collection
+    {
+        $user = Auth::user();
+        $companyId = app(TenantContext::class)->id();
+
+        if ($user === null || $companyId === null) {
+            return collect();
+        }
+
+        $keys = AdminNavPin::query()
+            ->where('company_id', $companyId)
+            ->where('user_id', $user->getKey())
+            ->orderBy('sort_order')
+            ->pluck('item_key');
+
+        if ($keys->isEmpty()) {
+            return collect();
+        }
+
+        $items = static::flatten();
+
+        return $keys
+            ->map(fn (string $key): ?array => $items[$key] ?? null)
+            ->filter()
+            ->values();
     }
 }

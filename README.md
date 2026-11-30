@@ -19,6 +19,7 @@ An open-source Human Resource Information System and Philippine payroll platform
 - **Payroll** — payroll groups, period previews, review, approval and locking, payslips, registers, and a payroll bank-credit file.
 - **Reports and remittances** — a report centre for statutory working papers, a filing/payment register, and an employee master file with printable 201 files.
 - **Company management** — company owners can add companies, switch between them, and keep each company's settings and payroll separate.
+- **Modular by default** — start with Core HR and switch on recruitment, employment, performance, learning, retirement or compliance only when a team uses them; hide entries per company and pin everyday screens.
 - **Universal search** — a command palette on `⌘/Ctrl + /` for navigation, quick actions, and tenant-scoped records.
 - **Statutory compliance** — effective-dated tables for the installation's country. The Philippines ships with SSS, PhilHealth, Pag-IBIG, GSIS, BIR withholding tax and minimum-wage tables; other countries are configured through generic statutory components.
 - **Multi-company** — one installation can serve several companies with tenant-scoped data and per-company settings.
@@ -123,6 +124,7 @@ Shared modules inside either edition:
 
 - [Architecture](docs/developer-guide/architecture.md)
 - [HR platform modules](docs/developer-guide/hr-platform.md)
+- [HR modules](docs/developer-guide/modules.md)
 - [Local development](docs/developer-guide/local-development.md)
 - [Admin panel](docs/developer-guide/admin-panel.md)
 - [Payroll engine](docs/developer-guide/payroll-engine.md)

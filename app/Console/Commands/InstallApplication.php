@@ -2,12 +2,15 @@
 
 namespace App\Console\Commands;
 
+use App\Enums\HrModule;
+use App\Enums\ModulePreset;
 use App\Jurisdictions\Support\JurisdictionManager;
 use App\Jurisdictions\Support\JurisdictionRegistry;
 use App\Models\InstallationSetting;
 use App\Models\Payroll;
 use App\Sectors\Catalogues\SectorCatalogue;
 use App\Sectors\SectorManager;
+use App\Support\Features\ModuleFlags;
 use App\Support\Installation\Installation;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Artisan;
@@ -28,6 +31,7 @@ class InstallApplication extends Command
         {--currency= : ISO 4217 currency code}
         {--locale= : Locale, for example en_PH}
         {--timezone= : Timezone, for example Asia/Manila}
+        {--modules= : Module preset (core, essentials, talent, compliance, full) or a comma-separated list of module keys}
         {--force : Reconfigure an existing installation}
         {--skip-statutory : Do not import the statutory schedule}';
 
@@ -73,6 +77,18 @@ class InstallApplication extends Command
             return self::FAILURE;
         }
 
+        $modules = null;
+
+        if (! $installed || trim((string) $this->option('modules')) !== '') {
+            try {
+                $modules = $this->resolveModules((string) $this->option('modules'));
+            } catch (\RuntimeException $e) {
+                $this->error($e->getMessage());
+
+                return self::FAILURE;
+            }
+        }
+
         DB::transaction(function () use ($sector, $country, $currency, $locale, $timezone): void {
             foreach ([
                 Installation::KEY_SECTOR => $sector,
@@ -113,7 +129,105 @@ class InstallApplication extends Command
 
         $this->importHolidays($country);
 
+        if ($modules !== null) {
+            $this->applyModules($modules);
+        }
+
         return self::SUCCESS;
+    }
+
+    /**
+     * Resolve the optional modules chosen on the command line or interactively.
+     *
+     * Accepts a preset key, a comma-separated list of module keys, or nothing
+     * for Core only.
+     *
+     * @return array<int, HrModule>
+     */
+    private function resolveModules(string $option): array
+    {
+        $option = trim($option);
+
+        if ($option !== '') {
+            if ($preset = ModulePreset::tryFromKey($option)) {
+                return $preset->modules();
+            }
+
+            $modules = [];
+
+            foreach (explode(',', $option) as $key) {
+                $key = strtolower(trim($key));
+
+                if ($key === '' || $key === ModulePreset::Core->value) {
+                    continue;
+                }
+
+                $module = HrModule::tryFrom($key);
+
+                if ($module === null) {
+                    throw new \RuntimeException(
+                        "Unknown module [{$key}]. Use a preset or one of: ".implode(', ', array_keys(HrModule::options())).'.',
+                    );
+                }
+
+                $modules[$module->value] = $module;
+            }
+
+            return array_values($modules);
+        }
+
+        if (! $this->input->isInteractive() || app()->runningUnitTests()) {
+            return ModulePreset::Core->modules();
+        }
+
+        $choices = [];
+
+        foreach (ModulePreset::cases() as $preset) {
+            $label = $preset->value.' — '.$preset->label();
+
+            if ($preset->recommendedFor(Installation::sector())) {
+                $label .= ' (recommended)';
+            }
+
+            $choices[$preset->value] = $label;
+        }
+
+        $answer = (string) $this->choice(
+            'Which HR modules will your team use? Existing data is kept when a module is hidden.',
+            $choices,
+            ModulePreset::Core->value,
+        );
+
+        return (ModulePreset::tryFrom($answer) ?? ModulePreset::Core)->modules();
+    }
+
+    /**
+     * Persist the chosen modules and record that the installation is configured.
+     *
+     * @param  array<int, HrModule>  $modules
+     */
+    private function applyModules(array $modules): void
+    {
+        $flags = app(ModuleFlags::class);
+
+        $flags->applyPreset(ModulePreset::Core);
+
+        foreach ($modules as $module) {
+            if ($flags->locked($module)) {
+                continue;
+            }
+
+            $flags->setWithDependencies($module, true);
+        }
+
+        $enabled = array_values(array_filter(
+            HrModule::cases(),
+            fn (HrModule $module): bool => $flags->enabled($module),
+        ));
+
+        $this->line('  HR modules: '.($enabled === []
+            ? 'Core only'
+            : implode(', ', array_map(fn (HrModule $module): string => $module->label(), $enabled))));
     }
 
     private function resolveSector(): string

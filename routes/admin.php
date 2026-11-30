@@ -24,6 +24,8 @@ use App\Livewire\Admin\Reports\EmployeeMasterFile as EmployeeMasterFileReport;
 use App\Livewire\Admin\Reports\Remittances as RemittancesReport;
 use App\Livewire\Admin\Reports\WorkforceAnalytics as WorkforceAnalyticsReport;
 use App\Livewire\Admin\Settings\Settings;
+use App\Livewire\Admin\Setup\Modules as SetupModules;
+use App\Livewire\Admin\Setup\NavigationPreferences;
 use App\Livewire\Admin\SoftwareUpdate;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -114,6 +116,9 @@ Route::middleware(['web', 'auth:web,nova', 'can:'.config('admin.gate'), 'demo.ve
         Route::get('payroll/{payroll}/bank-file', PayrollBankFile::class)->name('payroll.bank-file');
 
         Route::get('settings/{page}', Settings::class)->name('settings')->where('page', 'general|attendance|payroll|statutory|sector|leave|features');
+
+        Route::get('setup/modules', SetupModules::class)->name('setup.modules');
+        Route::get('setup/navigation', NavigationPreferences::class)->name('setup.navigation');
 
         Route::get('resources/{resource}', AdminIndex::class)->name('resource.index');
         Route::get('resources/{resource}/new', AdminForm::class)->name('resource.create');
