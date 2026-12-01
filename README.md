@@ -63,7 +63,8 @@ php artisan key:generate
 mysql -u root -p -e 'CREATE DATABASE hris CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;'
 php artisan migrate
 
-# Government or Private for the whole installation, and the payroll country
+# Government or Private, the payroll country, and the optional HR modules.
+# Add --modules=core to start with Core HR only, or --modules=essentials|talent|compliance|full.
 php artisan openhr:install
 
 php artisan admin:create
