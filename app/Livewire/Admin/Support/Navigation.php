@@ -15,6 +15,12 @@ use Illuminate\Support\Str;
 class Navigation
 {
     /**
+     * While true, company-level hiding is ignored so the company settings
+     * screen can list entries that are currently hidden.
+     */
+    private static bool $ignoreCompanyHidden = false;
+
+    /**
      * The filtered menu sections ready for rendering.
      */
     public static function sections(): Collection
@@ -301,10 +307,25 @@ class Navigation
         }
 
         if (! empty($node['url'])) {
-            return trim((string) $node['url'], '/');
+            return static::normalizeKey((string) $node['url']);
         }
 
         return Str::slug((string) ($node['label'] ?? ''));
+    }
+
+    /**
+     * Strip the admin path so raw and normalized links share one key.
+     */
+    protected static function normalizeKey(string $key): string
+    {
+        $key = trim($key, '/');
+        $path = trim((string) config('admin.path'), '/');
+
+        if ($path !== '' && str_starts_with($key, $path.'/')) {
+            return substr($key, strlen($path) + 1);
+        }
+
+        return $key;
     }
 
     /**
@@ -315,13 +336,13 @@ class Navigation
         $candidates = array_values(array_unique(array_filter([
             $node['key'] ?? null,
             $node['can'] ?? null,
-            isset($node['url']) ? trim((string) $node['url'], '/') : null,
+            isset($node['url']) ? static::normalizeKey((string) $node['url']) : null,
             Str::slug((string) ($node['label'] ?? '')),
         ])));
 
         $hidden = array_merge(
             (array) config('admin.hidden_menu', []),
-            static::companyHidden(),
+            static::$ignoreCompanyHidden ? [] : static::companyHidden(),
         );
 
         return array_intersect($candidates, array_map('strval', $hidden)) !== [];
@@ -336,7 +357,15 @@ class Navigation
 
         $hidden = $company?->hidden_menu;
 
-        return is_array($hidden) ? array_values(array_filter(array_map('strval', $hidden))) : [];
+        if (! is_array($hidden)) {
+            return [];
+        }
+
+        // The company form stores a BooleanGroup map (key => true); older
+        // rows and API callers may store a plain list of keys.
+        return array_is_list($hidden)
+            ? array_values(array_filter(array_map('strval', $hidden)))
+            : array_values(array_map('strval', array_keys(array_filter($hidden))));
     }
 
     /**
@@ -396,9 +425,24 @@ class Navigation
      */
     public static function hideableItems(): array
     {
-        return collect(static::flatten())
-            ->map(fn (array $item): string => trim(($item['section'] ? $item['section'].' · ' : '').$item['label']))
-            ->all();
+        static::$ignoreCompanyHidden = true;
+
+        try {
+            $options = [];
+
+            // Whole sections can be hidden too; their key is the label slug.
+            foreach (static::sections() as $section) {
+                if (($section['url'] ?? null) === null && ($section['label'] ?? '') !== '') {
+                    $options[Str::slug((string) $section['label'])] = $section['label'].' (whole section)';
+                }
+            }
+
+            return $options + collect(static::flatten())
+                ->map(fn (array $item): string => trim(($item['section'] ? $item['section'].' · ' : '').$item['label']))
+                ->all();
+        } finally {
+            static::$ignoreCompanyHidden = false;
+        }
     }
 
     /**

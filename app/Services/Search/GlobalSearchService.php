@@ -104,7 +104,7 @@ final class GlobalSearchService
         }
 
         return collect($actions)
-            ->filter(fn (array $action): bool => Navigation::allowsUrl($action['url']))
+            ->filter(fn (array $action): bool => $this->actionIsVisible($action['url']))
             ->filter(fn (array $action): bool => Str::contains(Str::lower($action['label'].' '.$action['description']), Str::lower($term)))
             ->map(fn (array $action): array => [
                 'group' => 'Quick actions',
@@ -114,6 +114,22 @@ final class GlobalSearchService
             ])
             ->values()
             ->all();
+    }
+
+    /**
+     * Quick actions must point at a screen the user can actually open.
+     */
+    private function actionIsVisible(string $url): bool
+    {
+        if (preg_match('#/resources/([^/]+)#', $url, $matches) === 1) {
+            return $this->resourceIsVisible($matches[1]);
+        }
+
+        if (str_ends_with($url, '/setup/navigation')) {
+            return true;
+        }
+
+        return Navigation::allowsUrl($url);
     }
 
     /**

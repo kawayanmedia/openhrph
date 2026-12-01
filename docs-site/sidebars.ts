@@ -25,6 +25,7 @@ const sidebars: SidebarsConfig = {
       items: [
         'developer-guide/architecture',
         'developer-guide/hr-platform',
+        'developer-guide/modules',
         'developer-guide/local-development',
         'developer-guide/admin-panel',
         'developer-guide/data-import',

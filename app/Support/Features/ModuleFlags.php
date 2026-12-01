@@ -232,10 +232,9 @@ final class ModuleFlags
     public function reset(HrModule $module): void
     {
         if ($this->locked($module)) {
-            throw new LogicException(sprintf(
-                'The [%s] module is pinned by HR_MODULES_DISABLED / HR_MODULES_ENABLED in .env.',
-                $module->value,
-            ));
+            // The environment already decides this module; there is no stored
+            // value to reset.
+            return;
         }
 
         Feature::globally()->forget($module->featureName());

@@ -81,7 +81,7 @@ class InstallApplication extends Command
 
         if (! $installed || trim((string) $this->option('modules')) !== '') {
             try {
-                $modules = $this->resolveModules((string) $this->option('modules'));
+                $modules = $this->resolveModules((string) $this->option('modules'), $sector);
             } catch (\RuntimeException $e) {
                 $this->error($e->getMessage());
 
@@ -144,7 +144,7 @@ class InstallApplication extends Command
      *
      * @return array<int, HrModule>
      */
-    private function resolveModules(string $option): array
+    private function resolveModules(string $option, string $sector): array
     {
         $option = trim($option);
 
@@ -185,7 +185,7 @@ class InstallApplication extends Command
         foreach (ModulePreset::cases() as $preset) {
             $label = $preset->value.' — '.$preset->label();
 
-            if ($preset->recommendedFor(Installation::sector())) {
+            if ($preset->recommendedFor($sector)) {
                 $label .= ' (recommended)';
             }
 

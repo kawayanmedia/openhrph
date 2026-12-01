@@ -41,7 +41,7 @@ it('drops a section heading when every item inside it is hidden', function (): v
 });
 
 it('hides menu entries per company without changing module state', function (): void {
-    $this->company->hidden_menu = ['holiday'];
+    $this->company->hidden_menu = ['holiday' => true];
     $this->company->save();
 
     expect(navigationItemLabels())->not->toContain('Holiday')
@@ -52,6 +52,39 @@ it('hides menu entries per company without changing module state', function (): 
     app(TenantContext::class)->set($other->id);
 
     expect(navigationItemLabels())->toContain('Holiday');
+});
+
+it('offers the company menu checklist on the company form', function (): void {
+    $this->withoutVite()
+        ->get(route('admin.resource.edit', ['resource' => 'company', 'resourceId' => $this->company->id]))
+        ->assertOk()
+        ->assertSee('Hidden menu items');
+});
+
+it('hides a whole core section per company', function (): void {
+    expect(Navigation::hideableItems())->toHaveKey('time-and-attendance');
+
+    $this->company->hidden_menu = ['time-and-attendance' => true];
+    $this->company->save();
+
+    expect(Navigation::sections()->pluck('label')->all())->not->toContain('Time and Attendance');
+});
+
+it('hides link entries per company using the same key as the checklist', function (): void {
+    expect(Navigation::hideableItems())->toHaveKey('settings/general');
+
+    $this->company->hidden_menu = ['settings/general' => true];
+    $this->company->save();
+
+    expect(navigationItemLabels())->not->toContain('General Settings')
+        ->and(Navigation::hideableItems())->toHaveKey('settings/general');
+});
+
+it('still lists a company-hidden entry so it can be shown again', function (): void {
+    $this->company->hidden_menu = ['holiday' => true];
+    $this->company->save();
+
+    expect(Navigation::hideableItems())->toHaveKey('holiday');
 });
 
 it('resolves pinned menu entries and drops invalid pins', function (): void {
@@ -104,4 +137,14 @@ it('removes disabled modules from the command palette', function (): void {
     $labels = collect($service->search($this->admin, 'requisition')->flatten(1))->pluck('label');
 
     expect($labels)->not->toContain('Requisitions');
+});
+
+it('keeps personal and record quick actions in the palette', function (): void {
+    $service = app(GlobalSearchService::class);
+
+    $labels = collect($service->search($this->admin, 'create')->flatten(1))->pluck('label');
+    expect($labels)->toContain('Create company');
+
+    $labels = collect($service->search($this->admin, 'customize')->flatten(1))->pluck('label');
+    expect($labels)->toContain('Customize navigation');
 });

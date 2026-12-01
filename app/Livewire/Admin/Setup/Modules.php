@@ -39,7 +39,7 @@ class Modules extends Component
             $this->modules[$module->value] = $flags->enabled($module);
         }
 
-        $this->preset = $this->matchingPreset() ?? ModulePreset::Core->value;
+        $this->preset = $this->matchingPreset() ?? 'custom';
     }
 
     public function applyPreset(string $preset): void

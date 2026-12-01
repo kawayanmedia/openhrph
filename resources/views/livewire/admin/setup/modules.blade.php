@@ -28,6 +28,10 @@
     <div class="mb-6">
         <h2 class="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Start from a bundle</h2>
 
+        @if ($preset === 'custom')
+            <p class="mb-2 text-xs text-slate-500 dark:text-slate-400">Custom selection — choose a bundle to reset it.</p>
+        @endif
+
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
             @foreach ($presets as $option)
                 <button type="button"

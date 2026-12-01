@@ -65,8 +65,8 @@ automatically.
 
 Two further controls keep the menu small:
 
-- **Per-company hiding** — a company owner can hide specific menu entries under **Companies → Hidden
-  menu items** without changing the installation's modules.
+- **Per-company hiding** — a company owner can hide specific menu entries or a whole section under
+  **Companies → Hidden menu items** without changing the installation's modules.
 - **Pinned navigation** — each user can pin the screens they use every day from **Customize
   navigation**. Pins are private to that user and company.
 

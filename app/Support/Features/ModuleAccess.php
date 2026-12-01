@@ -4,6 +4,7 @@ namespace App\Support\Features;
 
 use App\Enums\HrModule;
 use App\Models\User;
+use App\Support\Tenancy\TenantContext;
 
 /**
  * Decides whether a signed-in user may use a module.
@@ -15,7 +16,20 @@ use App\Models\User;
  */
 final class ModuleAccess
 {
-    public function __construct(private readonly ModuleFlags $flags) {}
+    /**
+     * @var array<string, bool>
+     */
+    private array $decisions = [];
+
+    /**
+     * @var array<string, array<string, bool>|null>
+     */
+    private array $groups = [];
+
+    public function __construct(
+        private readonly ModuleFlags $flags,
+        private readonly TenantContext $tenant,
+    ) {}
 
     public function allows(?User $user, HrModule $module): bool
     {
@@ -31,7 +45,16 @@ final class ModuleAccess
             return true;
         }
 
-        $access = $user->groupForTenant()?->module_access;
+        $key = $user->getKey().':'.($this->tenant->id() ?? $user->company_id).':'.$module->value;
+
+        return $this->decisions[$key] ??= $this->resolve($user, $module);
+    }
+
+    private function resolve(User $user, HrModule $module): bool
+    {
+        $cacheKey = $user->getKey().':'.($this->tenant->id() ?? $user->company_id);
+
+        $access = $this->groups[$cacheKey] ??= $user->groupForTenant()?->module_access;
 
         if (! is_array($access) || $access === []) {
             return true;

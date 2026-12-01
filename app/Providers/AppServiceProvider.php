@@ -35,6 +35,7 @@ use App\Services\Payroll\Engine\EngineManager;
 use App\Services\Payroll\Engine\GoPayrollEngine;
 use App\Services\Workflow\Listeners\SendWorkflowDecisionNotification;
 use App\Services\Workflow\Listeners\SendWorkflowTaskNotification;
+use App\Support\Features\ModuleAccess;
 use App\Support\Features\ModuleFlags;
 use Illuminate\Database\Eloquent\Factories\Factory as FactoryNameResolver;
 use Illuminate\Database\Eloquent\Model;
@@ -67,6 +68,7 @@ class AppServiceProvider extends ServiceProvider
         // Scoped, not singleton: Octane keeps the worker alive across requests.
         $this->app->scoped(SectorManager::class);
         $this->app->scoped(ModuleFlags::class);
+        $this->app->scoped(ModuleAccess::class);
 
         $this->app->bind(WorkbookDefinition::class, OpenHrWorkbook::class);
 

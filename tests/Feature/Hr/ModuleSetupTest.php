@@ -22,6 +22,20 @@ beforeEach(function (): void {
     ]);
 });
 
+it('renders the module and navigation setup routes', function (): void {
+    $this->actingAs($this->admin);
+
+    $this->withoutVite()
+        ->get(route('admin.setup.modules'))
+        ->assertOk()
+        ->assertSee('Choose your modules');
+
+    $this->withoutVite()
+        ->get(route('admin.setup.navigation'))
+        ->assertOk()
+        ->assertSee('Customize navigation');
+});
+
 it('lets an admin choose a preset and save it', function (): void {
     $this->actingAs($this->admin);
 

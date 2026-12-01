@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Enums\HrModule;
+use App\Support\Features\ModuleFlags;
 use App\Support\Features\ModuleUsage;
 use Illuminate\Console\Command;
 
@@ -13,7 +14,7 @@ class ModuleUsageReport extends Command
 
     protected $description = 'Show module usage and suggest hiding modules that are not used';
 
-    public function handle(ModuleUsage $usage): int
+    public function handle(ModuleUsage $usage, ModuleFlags $flags): int
     {
         $days = max(1, (int) $this->option('days'));
         $summary = $usage->summary();
@@ -23,18 +24,26 @@ class ModuleUsageReport extends Command
         $rows = [];
 
         foreach (HrModule::cases() as $module) {
+            $hint = match (true) {
+                $flags->disabled($module) => 'disabled',
+                in_array($module->value, $idleKeys, true) => 'unused',
+                default => 'in use',
+            };
+
             $rows[] = [
                 $module->value,
                 $module->label(),
                 $summary[$module->value]['last_used']?->diffForHumans() ?? 'never',
                 $summary[$module->value]['hits'],
-                in_array($module->value, $idleKeys, true) ? 'unused' : 'in use',
+                $hint,
             ];
         }
 
         $this->table(['Module', 'Label', 'Last used', 'Hits', 'Hint'], $rows);
 
-        if ($idle !== []) {
+        if (count(array_filter($flags->all())) === 0) {
+            $this->components->info('No optional modules are enabled.');
+        } elseif ($idle !== []) {
             $this->components->warn(sprintf(
                 '%d enabled module%s not used in %d days. Review Settings → Features to hide them.',
                 count($idle),

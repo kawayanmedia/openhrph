@@ -112,9 +112,10 @@ upgrade.
 
 ## Adding per-company hiding
 
-Menu entries are keyed by resource key, link path or a slug of the label.
-`Companies → Hidden menu items` stores the keys on `companies.hidden_menu`.
-Hiding is presentation only: it never changes module state, permissions or data.
+Menu entries are keyed by resource key, link path or a slug of the label, and
+whole sections use a slug of the section label. `Companies → Hidden menu items`
+stores the keys on `companies.hidden_menu`. Hiding is presentation only: it
+never changes module state, permissions or data.
 
 ## Testing the matrix
 
