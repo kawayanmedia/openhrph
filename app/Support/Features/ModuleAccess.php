@@ -31,6 +31,15 @@ final class ModuleAccess
         private readonly TenantContext $tenant,
     ) {}
 
+    /**
+     * Installation-wide module switches are an owner or platform-admin decision.
+     */
+    public function canManage(?User $user): bool
+    {
+        return $user !== null
+            && ($user->owner || $user->ownsAnyCompany() || $user->isPlatformAdmin());
+    }
+
     public function allows(?User $user, HrModule $module): bool
     {
         if ($this->flags->disabled($module)) {

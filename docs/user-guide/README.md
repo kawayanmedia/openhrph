@@ -58,9 +58,10 @@ During installation the setup flow asks which modules you need. You can start fr
 | **Compliance and retirement** | Compliance sources and rules, plus retirement cases and plans |
 | **Full suite** | Every optional module |
 
-After setup, open **Settings → HR Modules** to change the selection. Hiding a module removes its menu
-entries, screens and search results, but **keeps every record**; switching it back on restores access.
-Modules that depend on another module (separation and retirement need employment) are handled
+After setup, open **Settings → HR Modules** to change the selection. Only a company owner or platform
+administrator can change it; other administrators can review the current choice. Hiding a module removes
+its menu entries, screens and search results, but **keeps every record**; switching it back on restores
+access. Modules that depend on another module (separation and retirement need employment) are handled
 automatically.
 
 Two further controls keep the menu small:
@@ -71,7 +72,8 @@ Two further controls keep the menu small:
   navigation**. Pins are private to that user and company.
 
 The **Features** page shows when an enabled module was last used and flags modules that have gone unused
-for 90 days, so you can hide them with confidence.
+for 90 days. **Hide unused** turns those modules off in one step, keeps their records, and leaves any module
+that a still-used module depends on alone.
 
 ## The two interfaces
 

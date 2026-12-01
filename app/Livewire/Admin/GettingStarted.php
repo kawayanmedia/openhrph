@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin;
 
+use App\Livewire\Admin\Support\Navigation;
 use App\Models\Company;
 use App\Services\Demo\DemoWorkspaceSeeder;
 use App\Services\Desktop\DesktopEnvironment;
@@ -65,10 +66,16 @@ class GettingStarted extends Component
 
     public function render()
     {
+        $company = $this->company();
+        $hidden = $company?->hidden_menu;
+
         return view('livewire.admin.getting-started', [
             'readiness' => app(PayrollReadiness::class)->summary(),
             'canLoadSampleData' => $this->canLoadSampleData(),
             'modulesConfigured' => app(ModuleFlags::class)->configured(),
+            'pinnedCount' => Navigation::pins()->count(),
+            'hiddenCount' => is_array($hidden) ? count(array_filter($hidden)) : 0,
+            'companyId' => $company?->getKey(),
         ])->title('Getting started');
     }
 

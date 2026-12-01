@@ -5,6 +5,7 @@ namespace App\Livewire\Admin\Setup;
 use App\Enums\HrModule;
 use App\Enums\ModulePreset;
 use App\Services\Hr\AuditLogger;
+use App\Support\Features\ModuleAccess;
 use App\Support\Features\ModuleCatalogue;
 use App\Support\Features\ModuleFlags;
 use Illuminate\Support\Facades\Auth;
@@ -44,6 +45,8 @@ class Modules extends Component
 
     public function applyPreset(string $preset): void
     {
+        $this->ensureCanManage();
+
         $resolved = ModulePreset::tryFrom($preset);
 
         if ($resolved === null) {
@@ -61,6 +64,8 @@ class Modules extends Component
 
     public function toggleModule(string $module, ModuleCatalogue $catalogue, ModuleFlags $flags): void
     {
+        $this->ensureCanManage();
+
         $resolved = HrModule::tryFrom($module);
 
         if ($resolved === null || $flags->locked($resolved)) {
@@ -85,6 +90,7 @@ class Modules extends Component
     public function save(ModuleFlags $flags, ModuleCatalogue $catalogue, AuditLogger $audit): void
     {
         abort_unless(Auth::user()?->can(config('admin.gate')), 403);
+        $this->ensureCanManage();
 
         $before = $flags->all();
         $states = [];
@@ -138,6 +144,7 @@ class Modules extends Component
         $catalogue = app(ModuleCatalogue::class);
 
         return view('livewire.admin.setup.modules', [
+            'canManage' => app(ModuleAccess::class)->canManage(Auth::user()),
             'presets' => ModulePreset::cases(),
             'groups' => $catalogue->grouped(),
             'locks' => collect(HrModule::cases())
@@ -161,6 +168,11 @@ class Modules extends Component
                 ])
                 ->all(),
         ])->title('Choose modules');
+    }
+
+    private function ensureCanManage(): void
+    {
+        abort_unless(app(ModuleAccess::class)->canManage(Auth::user()), 403);
     }
 
     private function matchingPreset(): ?string

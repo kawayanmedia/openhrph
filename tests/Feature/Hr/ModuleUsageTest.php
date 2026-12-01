@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\HrModule;
+use App\Livewire\Admin\Settings\Settings;
 use App\Models\Company;
 use App\Models\ModuleUsageRecord;
 use App\Models\User;
@@ -8,6 +9,7 @@ use App\Support\Features\ModuleFlags;
 use App\Support\Features\ModuleUsage;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
 
@@ -78,6 +80,37 @@ it('summarises last use and hit counts', function (): void {
     expect($summary[HrModule::Performance->value]['hits'])->toBe(1)
         ->and($summary[HrModule::Performance->value]['last_used'])->not->toBeNull()
         ->and($summary[HrModule::Recruitment->value]['last_used'])->toBeNull();
+});
+
+it('hides unused modules from the features page and keeps used ones', function (): void {
+    app(ModuleUsage::class)->touch(HrModule::Learning);
+
+    $this->actingAs($this->admin);
+
+    Livewire::test(Settings::class, ['page' => 'features'])
+        ->call('hideUnusedModules')
+        ->assertOk();
+
+    $flags = app(ModuleFlags::class);
+
+    expect($flags->enabled(HrModule::Learning))->toBeTrue()
+        ->and($flags->enabled(HrModule::Recruitment))->toBeFalse();
+});
+
+it('keeps a prerequisite whose dependent is still in use', function (): void {
+    app(ModuleUsage::class)->touch(HrModule::Separation);
+
+    $this->actingAs($this->admin);
+
+    Livewire::test(Settings::class, ['page' => 'features'])
+        ->call('hideUnusedModules')
+        ->assertOk();
+
+    $flags = app(ModuleFlags::class);
+
+    expect($flags->enabled(HrModule::Employment))->toBeTrue()
+        ->and($flags->enabled(HrModule::Separation))->toBeTrue()
+        ->and($flags->enabled(HrModule::Recruitment))->toBeFalse();
 });
 
 it('reports usage from the artisan command', function (): void {

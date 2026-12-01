@@ -14,11 +14,13 @@ use App\Livewire\Admin\Fields\Text;
 use App\Models\Payroll;
 use App\Models\Setting;
 use App\Services\Hr\AuditLogger;
+use App\Support\Features\ModuleAccess;
 use App\Support\Features\ModuleCatalogue;
 use App\Support\Features\ModuleFlags;
 use App\Support\Features\ModuleUsage;
 use App\Support\Installation\Installation;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Livewire\Component;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
@@ -51,6 +53,7 @@ class Settings extends Component
                 'pages' => self::pages(),
                 'pageTitle' => self::pages()[$this->page],
                 'modules' => $this->moduleStates(),
+                'canManageModules' => app(ModuleAccess::class)->canManage(Auth::user()),
             ])->layout('layouts.admin')->title('Features Settings');
         }
 
@@ -67,6 +70,7 @@ class Settings extends Component
     public function toggleModule(string $module): void
     {
         abort_unless(Auth::user()?->can(config('admin.gate')), 403);
+        abort_unless(app(ModuleAccess::class)->canManage(Auth::user()), 403);
 
         $resolved = HrModule::tryFrom($module);
 
@@ -113,6 +117,57 @@ class Settings extends Component
         }
 
         session()->flash('admin.saved', $message);
+    }
+
+    /**
+     * Hide every enabled module that has had no usage in the idle window.
+     *
+     * Modules whose enabled dependents are still in use are skipped so the
+     * dependency graph stays consistent. Records are always kept.
+     */
+    public function hideUnusedModules(): void
+    {
+        abort_unless(Auth::user()?->can(config('admin.gate')), 403);
+        abort_unless(app(ModuleAccess::class)->canManage(Auth::user()), 403);
+
+        $flags = app(ModuleFlags::class);
+        $idle = app(ModuleUsage::class)->idle();
+        $idleKeys = array_map(fn (HrModule $module): string => $module->value, $idle);
+
+        $hidden = 0;
+
+        foreach ($idle as $module) {
+            if ($flags->locked($module)) {
+                continue;
+            }
+
+            $activeDependents = array_filter(
+                $flags->blockingDependents($module),
+                fn (HrModule $dependent): bool => ! in_array($dependent->value, $idleKeys, true),
+            );
+
+            if ($activeDependents !== []) {
+                continue;
+            }
+
+            if ($flags->setWithDependencies($module, false, cascade: true) !== []) {
+                $hidden++;
+            }
+        }
+
+        if ($hidden === 0) {
+            session()->flash('admin.saved', 'No unused modules needed hiding.');
+
+            return;
+        }
+
+        app(AuditLogger::class)->record(
+            'modules.hidden_unused',
+            metadata: ['modules' => $idleKeys, 'hidden' => $hidden],
+            description: 'Hid '.$hidden.' unused HR '.Str::plural('module', $hidden),
+        );
+
+        session()->flash('admin.saved', $hidden.' unused '.Str::plural('module', $hidden).' hidden. Records are kept.');
     }
 
     /**

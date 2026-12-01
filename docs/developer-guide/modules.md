@@ -92,9 +92,14 @@ php artisan modules:usage --days=90
 ```
 
 In the admin workspace, use **Settings → HR Modules** (the setup page) or
-**Settings → Features**. The `.env` lists `HR_MODULES_DISABLED` and
-`HR_MODULES_ENABLED` pin a module for the whole deployment and always win over
-stored values.
+**Settings → Features**. Only a company owner or platform administrator can
+change the installation selection; other administrators can review it. The
+`.env` lists `HR_MODULES_DISABLED` and `HR_MODULES_ENABLED` pin a module for the
+whole deployment and always win over stored values.
+
+The Features page also offers **Hide unused**, which disables modules that have
+had no recorded usage in the idle window. It skips a prerequisite when one of its
+dependents is still in use, and it never deletes records.
 
 `Installation::KEY_MODULES_CONFIGURED_AT` records whether an admin has chosen
 the module set. Installations created before this setting existed keep every

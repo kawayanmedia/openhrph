@@ -44,6 +44,77 @@
     @endunless
 
     <div class="ui-card mb-6 overflow-hidden">
+        <div class="border-b border-slate-100 px-5 py-4 dark:border-navy-800">
+            <h2 class="text-base font-semibold text-navy-900 dark:text-white">Workspace setup</h2>
+            <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                Keep the menu focused on what your team actually uses. None of these steps change your payroll setup.
+            </p>
+        </div>
+
+        <ul class="divide-y divide-slate-100 dark:divide-navy-800">
+            <li class="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+                <div class="min-w-0">
+                    <p class="text-sm font-medium text-navy-900 dark:text-white">Choose HR modules</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">
+                        {{ $modulesConfigured ? 'Your module selection is saved.' : 'Core HR is on; optional modules are off until you choose.' }}
+                    </p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <span class="{{ $modulesConfigured
+                            ? 'bg-teal-50 text-teal-700 dark:bg-teal-500/10 dark:text-teal-300'
+                            : 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300' }}
+                            rounded-full px-2.5 py-1 text-[11px] font-medium">
+                        {{ $modulesConfigured ? 'Done' : 'To do' }}
+                    </span>
+                    <a href="{{ route('admin.setup.modules') }}" class="text-xs font-semibold text-teal-700 hover:text-teal-800 dark:text-teal-300">
+                        {{ $modulesConfigured ? 'Change' : 'Choose' }}
+                    </a>
+                </div>
+            </li>
+
+            <li class="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+                <div class="min-w-0">
+                    <p class="text-sm font-medium text-navy-900 dark:text-white">Pin the screens you use every day</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">
+                        {{ $pinnedCount > 0 ? $pinnedCount.' pinned '.Illuminate\Support\Str::plural('screen', $pinnedCount).'.' : 'Pins appear at the top of the sidebar.' }}
+                    </p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <span class="{{ $pinnedCount > 0
+                            ? 'bg-teal-50 text-teal-700 dark:bg-teal-500/10 dark:text-teal-300'
+                            : 'bg-slate-100 text-slate-600 dark:bg-navy-800 dark:text-slate-400' }}
+                            rounded-full px-2.5 py-1 text-[11px] font-medium">
+                        {{ $pinnedCount > 0 ? 'Done' : 'Optional' }}
+                    </span>
+                    <a href="{{ route('admin.setup.navigation') }}" class="text-xs font-semibold text-teal-700 hover:text-teal-800 dark:text-teal-300">
+                        Customize
+                    </a>
+                </div>
+            </li>
+
+            <li class="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+                <div class="min-w-0">
+                    <p class="text-sm font-medium text-navy-900 dark:text-white">Hide menu entries you do not need</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">
+                        {{ $hiddenCount > 0 ? $hiddenCount.' hidden for this company.' : 'Per-company hiding never deletes data.' }}
+                    </p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <span class="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600 dark:bg-navy-800 dark:text-slate-400">
+                        {{ $hiddenCount > 0 ? $hiddenCount.' hidden' : 'Optional' }}
+                    </span>
+                    @if ($companyId)
+                        <a href="{{ route('admin.resource.edit', ['resource' => 'company', 'resourceId' => $companyId]) }}"
+                           class="text-xs font-semibold text-teal-700 hover:text-teal-800 dark:text-teal-300">
+                            Review
+                        </a>
+                    @endif
+                </div>
+            </li>
+        </ul>
+    </div>
+
+    <div class="ui-card mb-6 overflow-hidden">
         <div class="grid grid-cols-1 items-center gap-6 p-5 sm:p-6 lg:grid-cols-3">
             <div class="flex items-center gap-5">
                 <div class="relative h-20 w-20 shrink-0">

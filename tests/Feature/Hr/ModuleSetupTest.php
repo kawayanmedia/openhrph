@@ -1,8 +1,10 @@
 <?php
 
 use App\Enums\HrModule;
+use App\Livewire\Admin\Settings\Settings;
 use App\Livewire\Admin\Setup\Modules;
 use App\Models\Company;
+use App\Models\Group;
 use App\Models\User;
 use App\Support\Features\ModuleFlags;
 use App\Support\Installation\Installation;
@@ -20,6 +22,36 @@ beforeEach(function (): void {
     $this->admin = User::factory()->forCompany($this->company)->create([
         'owner' => true,
     ]);
+});
+
+it('lets a non-owner review but not change installation modules', function (): void {
+    $group = Group::factory()->create([
+        'company_id' => $this->company->id,
+        'permissions' => ['Company Settings' => true],
+    ]);
+
+    $manager = User::factory()->forCompany($this->company)->create([
+        'group_id' => $group->id,
+        'owner' => false,
+    ]);
+
+    $this->actingAs($manager);
+
+    $this->withoutVite()
+        ->get(route('admin.setup.modules'))
+        ->assertOk()
+        ->assertSee('Only a company owner or platform administrator');
+
+    // The request middleware clears the tenant context in its finally block.
+    app(TenantContext::class)->set($this->company->id);
+
+    Livewire::test(Modules::class)
+        ->call('applyPreset', 'full')
+        ->assertForbidden();
+
+    Livewire::test(Settings::class, ['page' => 'features'])
+        ->call('toggleModule', 'recruitment')
+        ->assertForbidden();
 });
 
 it('renders the module and navigation setup routes', function (): void {

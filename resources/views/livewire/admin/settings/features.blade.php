@@ -23,6 +23,13 @@
                 are controlled by the environment and cannot be switched here.
             </div>
 
+            @unless ($canManageModules)
+                <div class="rounded-lg border border-amber-200 bg-amber-50/70 px-4 py-3 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+                    Only a company owner or platform administrator can change the installation's modules. You can review
+                    the current selection here.
+                </div>
+            @endunless
+
             <div class="ui-form-card">
                 <div class="ui-form-card-header flex flex-wrap items-start justify-between gap-3">
                     <div>
@@ -37,10 +44,20 @@
                 @php($idleModules = collect($modules)->filter(fn (array $module): bool => $module['enabled'] && $module['idle']))
 
                 @if ($idleModules->isNotEmpty())
-                    <div class="border-t border-amber-100 bg-amber-50/60 px-6 py-3 text-sm text-amber-800 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-200">
-                        <span class="font-medium">{{ $idleModules->count() }} enabled {{ \Illuminate\Support\Str::plural('module', $idleModules->count()) }} not used in 90 days:</span>
-                        {{ $idleModules->pluck('label')->implode(', ') }}.
-                        Hiding them keeps the menu focused; their records are kept.
+                    <div class="flex flex-wrap items-center justify-between gap-3 border-t border-amber-100 bg-amber-50/60 px-6 py-3 text-sm text-amber-800 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-200">
+                        <p class="min-w-0">
+                            <span class="font-medium">{{ $idleModules->count() }} enabled {{ \Illuminate\Support\Str::plural('module', $idleModules->count()) }} not used in 90 days:</span>
+                            {{ $idleModules->pluck('label')->implode(', ') }}.
+                            Hiding them keeps the menu focused; their records are kept.
+                        </p>
+                        @if ($canManageModules)
+                            <button type="button"
+                                    wire:click="hideUnusedModules"
+                                    wire:confirm="Hide these unused modules? Their records are kept and you can switch them back on."
+                                    class="shrink-0 rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-50 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
+                                Hide unused
+                            </button>
+                        @endif
                     </div>
                 @endif
 
@@ -93,7 +110,7 @@
                                             role="switch"
                                             aria-checked="{{ $module['enabled'] ? 'true' : 'false' }}"
                                             aria-label="{{ $module['enabled'] ? 'Disable' : 'Enable' }} the {{ $module['label'] }} module"
-                                            @disabled($module['locked'])
+                                            @disabled(! $canManageModules || $module['locked'])
                                             @if ($module['locked']) title="Pinned by HR_MODULES_DISABLED / HR_MODULES_ENABLED in .env" @endif
                                             class="{{ $module['enabled'] ? 'bg-teal-600' : 'bg-slate-300 dark:bg-navy-700' }}
                                                    relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition

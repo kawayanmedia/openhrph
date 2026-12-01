@@ -19,6 +19,13 @@
         @endif
     </div>
 
+    @unless ($canManage)
+        <div class="mb-6 rounded-lg border border-amber-200 bg-amber-50/70 px-4 py-3 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+            Only a company owner or platform administrator can change the installation's modules. You can review the
+            selection here.
+        </div>
+    @endunless
+
     <div class="mb-6 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600 dark:border-navy-700 dark:bg-navy-900 dark:text-slate-300">
         Core HR — employees, organisation structure, attendance, leave, payroll and reports — is always on.
         The modules below add optional capability on top of it. A disabled module keeps its data and comes back
@@ -38,10 +45,12 @@
                         wire:click="applyPreset('{{ $option->value }}')"
                         wire:loading.attr="disabled"
                         wire:target="applyPreset"
+                        @disabled(! $canManage)
                         @class([
                             'rounded-xl border p-4 text-left transition',
                             'border-teal-500 bg-teal-50/60 ring-1 ring-teal-500 dark:border-teal-400 dark:bg-teal-500/10' => $preset === $option->value,
                             'border-slate-200 bg-white hover:border-teal-300 dark:border-navy-700 dark:bg-navy-900 dark:hover:border-teal-500/60' => $preset !== $option->value,
+                            'disabled:cursor-not-allowed disabled:opacity-60' => ! $canManage,
                         ])>
                     <span class="block text-sm font-semibold text-navy-900 dark:text-white">{{ $option->label() }}</span>
                     <span class="mt-1 block text-xs leading-relaxed text-slate-500 dark:text-slate-400">{{ $option->description() }}</span>
@@ -99,13 +108,13 @@
                                             role="switch"
                                             aria-checked="{{ ! empty($modules[$module->value]) ? 'true' : 'false' }}"
                                             aria-label="{{ ! empty($modules[$module->value]) ? 'Disable' : 'Enable' }} the {{ $module->label() }} module"
-                                            @disabled(! empty($locks[$module->value]))
+                                            @disabled(! $canManage || ! empty($locks[$module->value]))
                                             @if (! empty($locks[$module->value])) title="Pinned by HR_MODULES_DISABLED / HR_MODULES_ENABLED in .env" @endif
                                             @class([
                                                 'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition',
                                                 'bg-teal-600' => ! empty($modules[$module->value]),
                                                 'bg-slate-300 dark:bg-navy-700' => empty($modules[$module->value]),
-                                                'disabled:cursor-not-allowed disabled:opacity-50' => ! empty($locks[$module->value]),
+                                                'disabled:cursor-not-allowed disabled:opacity-50' => ! $canManage || ! empty($locks[$module->value]),
                                             ])>
                                         <span @class([
                                             'inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition',
@@ -124,10 +133,12 @@
                 <p class="mr-auto hidden text-xs text-slate-500 dark:text-slate-400 sm:block">
                     You can change this later in Settings → Features.
                 </p>
-                <button type="submit" wire:loading.attr="disabled" wire:target="save" class="ui-btn-primary">
-                    <span wire:loading.remove wire:target="save">Save modules</span>
-                    <span wire:loading wire:target="save">Saving…</span>
-                </button>
+                @if ($canManage)
+                    <button type="submit" wire:loading.attr="disabled" wire:target="save" class="ui-btn-primary">
+                        <span wire:loading.remove wire:target="save">Save modules</span>
+                        <span wire:loading wire:target="save">Saving…</span>
+                    </button>
+                @endif
             </div>
         </div>
     </form>
