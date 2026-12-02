@@ -30,6 +30,7 @@ class WorkflowEngine
     public function __construct(
         private readonly WorkflowDefinitionValidator $validator,
         private readonly ApproverResolver $resolver,
+        private readonly WorkflowConditionEvaluator $conditions,
         private readonly AuditLogger $audit,
     ) {}
 
@@ -70,9 +71,9 @@ class WorkflowEngine
 
         $steps = $this->validator->normalize($definition->configuration);
 
-        return DB::transaction(function () use ($definition, $steps, $subject, $initiator, $metadata): WorkflowInstance {
-            $first = $steps[0];
+        $first = $this->firstApprovalStep($steps, $subject, $metadata);
 
+        return DB::transaction(function () use ($definition, $steps, $first, $subject, $initiator, $metadata): WorkflowInstance {
             $instance = WorkflowInstance::create([
                 'company_id' => $subject->getAttribute('company_id') ?? app(TenantContext::class)->id(),
                 'workflow_definition_id' => $definition->getKey(),
@@ -212,7 +213,7 @@ class WorkflowEngine
             }
 
             $steps = $this->validator->normalize($instance->definition_snapshot);
-            $first = $steps[0];
+            $first = $this->firstApprovalStep($steps, $instance->subject, $instance->metadata ?? []);
 
             $instance->forceFill([
                 'status' => WorkflowInstance::STATUS_UNDER_REVIEW,
@@ -385,7 +386,10 @@ class WorkflowEngine
         }
 
         $steps = $this->validator->normalize($instance->definition_snapshot);
-        $next = collect($steps)->first(fn (array $step) => $step['order'] > $stepOrder);
+        $current = collect($steps)->first(fn (array $step) => $step['order'] === $stepOrder);
+        $next = $current === null
+            ? null
+            : $this->nextApprovalStep($steps, $current['next'], $instance->subject, $instance->metadata ?? []);
 
         if ($next === null) {
             $instance->forceFill([
@@ -405,6 +409,52 @@ class WorkflowEngine
         ])->save();
 
         $this->createTasks($instance, $next);
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $steps
+     * @param  array<string, mixed>  $metadata
+     * @return array<string, mixed>
+     */
+    protected function firstApprovalStep(array $steps, ?Model $subject, array $metadata): array
+    {
+        return $this->nextApprovalStep($steps, $steps[0]['key'], $subject, $metadata)
+            ?? throw ValidationException::withMessages([
+                'workflow' => 'No approval step applies to this request.',
+            ]);
+    }
+
+    /**
+     * Follow the step graph from $key, evaluating condition steps along the
+     * way, until an approval step (or the end of the workflow) is reached.
+     *
+     * @param  array<int, array<string, mixed>>  $steps
+     * @param  array<string, mixed>  $metadata
+     * @return array<string, mixed>|null
+     */
+    protected function nextApprovalStep(array $steps, ?string $key, ?Model $subject, array $metadata): ?array
+    {
+        $byKey = collect($steps)->keyBy('key');
+        $visited = [];
+
+        while ($key !== null) {
+            $step = $byKey->get($key);
+
+            if ($step === null || isset($visited[$key])) {
+                throw ValidationException::withMessages([
+                    'workflow' => 'The workflow definition could not be followed to an approval step.',
+                ]);
+            }
+
+            if ($step['type'] === WorkflowDefinitionValidator::STEP_APPROVAL) {
+                return $step;
+            }
+
+            $visited[$key] = true;
+            $key = $this->conditions->nextKey($step, $subject, $metadata);
+        }
+
+        return null;
     }
 
     /**

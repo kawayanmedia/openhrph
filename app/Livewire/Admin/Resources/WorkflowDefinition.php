@@ -8,9 +8,10 @@ use App\Livewire\Admin\Fields\ID;
 use App\Livewire\Admin\Fields\Number;
 use App\Livewire\Admin\Fields\Select;
 use App\Livewire\Admin\Fields\Text;
-use App\Livewire\Admin\Fields\Textarea;
+use App\Livewire\Admin\Fields\WorkflowDesigner;
 use App\Livewire\Admin\Resource;
 use App\Models\WorkflowDefinition as WorkflowDefinitionModel;
+use App\Services\Workflow\AssigneeOptions;
 use App\Services\Workflow\WorkflowDefinitionValidator;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -50,22 +51,30 @@ class WorkflowDefinition extends Resource
 
             Number::make('Version')->min(1)->default(1)->sortable(),
 
-            Textarea::make('Configuration')
+            WorkflowDesigner::make('Workflow', 'configuration')
                 ->rules('required')
-                ->help('JSON steps. Example: {"steps":[{"key":"review","name":"Review","mode":"all","due_days":3,"assignees":[{"type":"group","value":"HR"}]}]}')
+                ->help('Design the approval flow: connect steps, add conditions to branch on request data, and assign approvers.')
+                ->hideFromIndex()
+                ->assigneeOptions(fn () => app(AssigneeOptions::class)->all())
                 ->resolveUsing(fn ($value) => is_array($value)
                     ? json_encode($value, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)
                     : $value)
                 ->fillUsing(function ($model, $attribute, $value): void {
                     $configuration = is_string($value) ? json_decode($value, true) : $value;
 
-                    if (! is_array($configuration)) {
+                    try {
+                        if (! is_array($configuration)) {
+                            throw ValidationException::withMessages([
+                                'configuration' => 'The workflow must contain at least one approval step.',
+                            ]);
+                        }
+
+                        app(WorkflowDefinitionValidator::class)->assertValid($configuration);
+                    } catch (ValidationException $exception) {
                         throw ValidationException::withMessages([
-                            'configuration' => 'The configuration must be valid JSON.',
+                            'form.'.$attribute => $exception->errors()[$attribute] ?? $exception->getMessage(),
                         ]);
                     }
-
-                    app(WorkflowDefinitionValidator::class)->assertValid($configuration);
 
                     $model->setAttribute($attribute, $configuration);
                 }),

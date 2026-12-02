@@ -7,11 +7,13 @@ use App\Models\WorkflowDecision;
 use App\Models\WorkflowDefinition;
 use App\Models\WorkflowInstance;
 use App\Models\WorkflowTask;
+use App\Services\Workflow\WorkflowDefinitionValidator;
 use App\Services\Workflow\WorkflowEngine;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
 
 uses(RefreshDatabase::class);
 
@@ -299,4 +301,91 @@ it('does not expose another tenant tasks in the inbox query', function () {
     );
 
     expect($otherPending->pluck('id')->all())->toBe([$taskB->id]);
+});
+
+/**
+ * @param  array<int, array<string, mixed>>  $branches
+ * @return array<string, mixed>
+ */
+function workflowEngineCondition(string $key, array $branches, ?string $otherwise): array
+{
+    return ['key' => $key, 'name' => ucfirst($key), 'type' => 'condition', 'branches' => $branches, 'next' => $otherwise];
+}
+
+function workflowEngineBranchDefinition(Company $company, User $creator, array $steps): WorkflowDefinition
+{
+    return workflowEngineDefinition($company, $creator, $steps, 'branching');
+}
+
+it('routes a request through the condition branch that matches the subject', function () {
+    $definition = workflowEngineBranchDefinition($this->company, $this->approver, [
+        workflowEngineCondition('route', [
+            ['field' => 'subject.classification', 'operator' => '=', 'value' => Document::CLASSIFICATION_RESTRICTED, 'next' => 'legal'],
+        ], 'review'),
+        [...workflowEngineStep('review', [workflowEngineUser($this->approver)]), 'next' => null],
+        [...workflowEngineStep('legal', [workflowEngineUser($this->second)]), 'next' => null],
+    ]);
+
+    $restricted = workflowEngineDocument($this->company);
+    $restricted->forceFill(['classification' => Document::CLASSIFICATION_RESTRICTED])->save();
+
+    $legal = $this->engine->start($definition, $restricted, $this->initiator);
+    $regular = $this->engine->start($definition, workflowEngineDocument($this->company), $this->initiator);
+
+    expect($legal->current_step)->toBe('legal')
+        ->and($legal->tasks()->first()->assigned_user_id)->toBe($this->second->id)
+        ->and($regular->current_step)->toBe('review');
+
+    $this->engine->approve($regular->tasks()->first(), $this->approver);
+
+    expect($regular->refresh()->status)->toBe(WorkflowInstance::STATUS_APPROVED);
+});
+
+it('evaluates a mid-flow condition against the instance metadata', function () {
+    $definition = workflowEngineBranchDefinition($this->company, $this->approver, [
+        [...workflowEngineStep('review', [workflowEngineUser($this->approver)]), 'next' => 'amount'],
+        workflowEngineCondition('amount', [
+            ['field' => 'metadata.amount', 'operator' => '>=', 'value' => 1000, 'next' => 'finance'],
+        ], null),
+        [...workflowEngineStep('finance', [workflowEngineUser($this->second)]), 'next' => null],
+    ]);
+
+    $large = $this->engine->start($definition, workflowEngineDocument($this->company), $this->initiator, ['amount' => 5000]);
+    $small = $this->engine->start($definition, workflowEngineDocument($this->company), $this->initiator, ['amount' => 20]);
+
+    $this->engine->approve($large->tasks()->first(), $this->approver);
+    $this->engine->approve($small->tasks()->first(), $this->approver);
+
+    expect($large->refresh()->current_step)->toBe('finance')
+        ->and($large->status)->toBe(WorkflowInstance::STATUS_UNDER_REVIEW)
+        ->and($small->refresh()->status)->toBe(WorkflowInstance::STATUS_APPROVED);
+});
+
+it('refuses to start when no approval step applies', function () {
+    $definition = workflowEngineBranchDefinition($this->company, $this->approver, [
+        workflowEngineCondition('route', [
+            ['field' => 'metadata.skip', 'operator' => 'not_empty', 'next' => null],
+        ], 'review'),
+        [...workflowEngineStep('review', [workflowEngineUser($this->approver)]), 'next' => null],
+    ]);
+
+    $this->engine->start($definition, workflowEngineDocument($this->company), $this->initiator, ['skip' => 'yes']);
+})->throws(ValidationException::class, 'No approval step applies');
+
+it('rejects invalid workflow graphs', function (array $steps, string $message) {
+    expect(fn () => app(WorkflowDefinitionValidator::class)->normalize(['steps' => $steps]))
+        ->toThrow(ValidationException::class, $message);
+})->with(function () {
+    $approval = fn (string $key, ?string $next = null) => [
+        'key' => $key, 'name' => $key, 'assignees' => [['type' => 'group', 'value' => 'HR']], 'next' => $next,
+    ];
+
+    return [
+        'unknown target' => [[$approval('a', 'missing')], "unknown step 'missing'"],
+        'loop' => [[$approval('a', 'b'), $approval('b', 'a')], 'cannot loop back'],
+        'unreachable step' => [[$approval('a'), $approval('b')], "'b' can never be reached"],
+        'no approval step' => [[['key' => 'c', 'type' => 'condition', 'branches' => [['field' => 'metadata.x', 'operator' => 'empty']], 'next' => null]], 'at least one approval step'],
+        'bad operator' => [[['key' => 'c', 'type' => 'condition', 'branches' => [['field' => 'metadata.x', 'operator' => 'LIKE', 'value' => 1]], 'next' => 'a'], $approval('a')], 'unsupported operator'],
+        'bad field' => [[['key' => 'c', 'type' => 'condition', 'branches' => [['field' => 'subject.owner.name', 'operator' => '=', 'value' => 1]], 'next' => 'a'], $approval('a')], "'subject.<attribute>'"],
+    ];
 });

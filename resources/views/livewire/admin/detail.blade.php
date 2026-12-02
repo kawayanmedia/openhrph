@@ -35,7 +35,7 @@
         </div>
         <dl class="grid grid-cols-1 gap-x-6 gap-y-5 px-6 py-5 sm:grid-cols-2 lg:grid-cols-3">
             @foreach ($fields as $field)
-                <div>
+                <div class="{{ in_array($field->type(), ['workflowdesigner', 'delegationmap'], true) ? 'sm:col-span-2 lg:col-span-3' : '' }}">
                     <dt class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{{ $field->name }}</dt>
                     <dd class="mt-1 text-sm text-slate-700 dark:text-slate-200">
                         @include('livewire.admin.partials.field-display', ['field' => $field, 'model' => $model])

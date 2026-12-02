@@ -27,7 +27,7 @@
 
         <div class="ui-form-card-body">
             @foreach ($fields as $field)
-                @php($fullWidth = in_array($field->component, ['heading', 'textarea', 'trix', 'file', 'files', 'boolean-group'], true))
+                @php($fullWidth = in_array($field->component, ['heading', 'textarea', 'trix', 'file', 'files', 'boolean-group', 'workflow-designer'], true))
                 <div class="{{ $fullWidth ? 'sm:col-span-6' : 'sm:col-span-3' }}">
                     @include('livewire.admin.fields.' . $field->component, ['field' => $field, 'prefix' => 'form'])
                 </div>

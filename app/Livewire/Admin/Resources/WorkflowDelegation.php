@@ -5,6 +5,7 @@ namespace App\Livewire\Admin\Resources;
 use App\Livewire\Admin\Fields\BelongsTo;
 use App\Livewire\Admin\Fields\Boolean;
 use App\Livewire\Admin\Fields\Date;
+use App\Livewire\Admin\Fields\DelegationMap;
 use App\Livewire\Admin\Fields\ID;
 use App\Livewire\Admin\Fields\Text;
 use App\Livewire\Admin\Resource;
@@ -56,6 +57,8 @@ class WorkflowDelegation extends Resource
             Text::make('Reason')->hideFromIndex(),
 
             Boolean::make('Active', 'is_active')->default(true),
+
+            DelegationMap::make(),
         ];
     }
 

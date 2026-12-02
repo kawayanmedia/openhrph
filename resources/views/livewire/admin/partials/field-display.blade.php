@@ -66,6 +66,14 @@
         @endif
         @break
 
+    @case('workflowdesigner')
+        @include('livewire.admin.partials.workflow-diagram', ['configuration' => $model->getAttribute($field->attribute)])
+        @break
+
+    @case('delegationmap')
+        @include('livewire.admin.partials.delegation-diagram', ['map' => $field->mapFor($model)])
+        @break
+
     @default
         @if ($field->asHtml)
             <span>{!! $value !!}</span>
