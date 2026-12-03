@@ -12,6 +12,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Support\Facades\Route;
 
 $app = Application::configure(basePath: dirname(__DIR__))
@@ -65,6 +66,13 @@ $app = Application::configure(basePath: dirname(__DIR__))
             'demo.verified' => EnsureDemoEmailVerified::class,
             'module' => EnsureModuleEnabled::class,
         ]);
+
+        // Tenant resolution must run before route model binding so implicit
+        // bindings on tenant-scoped models resolve inside the right company.
+        $middleware->prependToPriorityList(
+            SubstituteBindings::class,
+            ResolveTenant::class,
+        );
 
         // The clock override runs inside the session middleware so session
         // cookies keep their real expiry while the application sees the test

@@ -87,8 +87,23 @@ See [Local development](docs/developer-guide/local-development.md) for queues, R
 
 - Add a regression test for every bug fix.
 - Use the existing Pest/PHPUnit patterns.
-- Use factories and the isolated E2E company for browser tests.
+- Use factories for Pest browser tests (`tests/Browser`) and the isolated E2E company for Playwright specs (`e2e/`).
 - Never point tests at a production database.
+
+Pest browser tests drive real Chromium against the application. Install the browser once:
+
+```bash
+npm ci
+npx playwright install chromium
+```
+
+Then run them with:
+
+```bash
+composer test:browser
+```
+
+`composer test` only runs the unit and feature suites; browser tests stay opt-in because they are slower.
 
 ## Checks before opening a pull request
 
@@ -96,10 +111,11 @@ Run the smallest relevant set, then widen if needed:
 
 ```bash
 vendor/bin/pint --dirty --format agent
-vendor/bin/pest
+composer test
 make -C payroll-engine test
 npm run build
 npm run e2e
+composer test:browser
 ```
 
 For deployment changes:

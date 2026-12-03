@@ -33,6 +33,10 @@ yarn-error.log
 /storage/playwright-report
 /storage/e2e-fixtures.json
 
+# Pest browser tests
+/tests/Browser/Screenshots
+/tests/Browser/Traces
+
 # NativePHP desktop
 /nativephp
 /bootstrap/desktop.env

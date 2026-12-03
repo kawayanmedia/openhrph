@@ -12,4 +12,6 @@ use Tests\TestCase;
 |
 */
 
-uses(TestCase::class)->in('Feature', 'Unit');
+uses(TestCase::class)->in('Feature', 'Unit', 'Browser');
+
+pest()->browser()->inChrome()->timeout(10_000);
