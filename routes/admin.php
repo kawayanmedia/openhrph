@@ -15,6 +15,7 @@ use App\Livewire\Admin\Approvals\Inbox as ApprovalsInbox;
 use App\Livewire\Admin\Assistant\Chat as AssistantChat;
 use App\Livewire\Admin\Auth\Login;
 use App\Livewire\Admin\Dashboards\Main;
+use App\Livewire\Admin\DocumentRequests;
 use App\Livewire\Admin\GettingStarted;
 use App\Livewire\Admin\Imports\DataImport;
 use App\Livewire\Admin\Payroll\PayrollBankFile;
@@ -70,6 +71,8 @@ Route::middleware(['web', 'auth:web,nova', 'can:'.config('admin.gate'), 'demo.ve
         Route::get('approvals', ApprovalsInbox::class)->name('approvals');
 
         Route::get('documents/{document}/download', DocumentDownloadController::class)->name('documents.download');
+
+        Route::get('document-requests', DocumentRequests::class)->name('document-requests');
 
         Route::get('reports/remittances/{payroll}/download/{format}', [RemittanceDownloadController::class, 'download'])
             ->name('reports.remittances.download');

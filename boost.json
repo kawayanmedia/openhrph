@@ -9,13 +9,16 @@
     "mcp": true,
     "nightwatch": false,
     "packages": [
-        "filament/filament"
+        "maatwebsite/excel",
+        "spatie/laravel-medialibrary",
+        "tightenco/duster",
+        "lorisleiva/laravel-actions"
     ],
     "sail": false,
     "skills": [
         "infer-conventions",
         "deploying-to-cloud",
-        "fortify-development",
+        "ai-sdk-development",
         "laravel-best-practices",
         "testing-best-practices",
         "octane-development",
@@ -24,6 +27,12 @@
         "livewire-development",
         "volt-development",
         "echo-development",
-        "tailwindcss-development"
+        "tailwindcss-development",
+        "laravel-actions",
+        "laravel-excel",
+        "medialibrary-development",
+        "laravel-specialist",
+        "ph-government-hr",
+        "php-pro"
     ]
 }
