@@ -128,6 +128,7 @@ return [
             'can' => 'employees',
             'items' => [
                 ['type' => 'resource', 'key' => 'document', 'label' => 'Documents'],
+                ['type' => 'link', 'url' => '/document-requests', 'label' => 'Certificate Requests'],
             ],
         ],
 

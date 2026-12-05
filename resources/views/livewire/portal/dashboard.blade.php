@@ -17,6 +17,16 @@
         ['label' => 'Schedule adjustment', 'description' => 'Request a schedule change', 'route' => 'portal.schedulesadjustment.create', 'tone' => 'bg-slate-100 text-slate-700 dark:bg-navy-800 dark:text-slate-200', 'icon' => 'refresh'],
         ['label' => 'Attendance report', 'description' => 'Print your attendance record', 'route' => 'portal.atendance.report', 'tone' => 'bg-teal-50 text-teal-700 dark:bg-teal-500/10 dark:text-teal-300', 'icon' => 'printer'],
     ];
+    $payActions = [
+        ['label' => 'My payslips', 'description' => 'View and download payslips', 'route' => 'portal.payslips'],
+        ['label' => 'Compensation', 'description' => 'Salary and active pay lines', 'route' => 'portal.compensation'],
+        ['label' => 'Contributions', 'description' => 'Statutory shares and YTD totals', 'route' => 'portal.contributions'],
+        ['label' => 'Loans', 'description' => 'Balances and amortizations', 'route' => 'portal.loans'],
+        ['label' => 'My profile', 'description' => 'Contact and emergency details', 'route' => 'portal.profile'],
+        ['label' => 'Requirements', 'description' => 'Upload employee documents', 'route' => 'portal.requirements'],
+        ['label' => 'Certificates', 'description' => 'Request COE and track approvals', 'route' => 'portal.certificates'],
+        ['label' => 'Documents', 'description' => 'Shared files and acknowledgments', 'route' => 'portal.documents'],
+    ];
 @endphp
 
 <div class="space-y-6">
@@ -75,6 +85,60 @@
                     </span>
                     <p class="mt-4 text-sm font-semibold text-navy-900 group-hover:text-teal-700 dark:text-white dark:group-hover:text-teal-300">{{ $action['label'] }}</p>
                     <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ $action['description'] }}</p>
+                </a>
+            @endforeach
+        </div>
+    </section>
+
+    <section>
+        <div class="mb-3 flex items-end justify-between">
+            <div>
+                <h2 class="text-lg font-semibold text-navy-900 dark:text-white">Pay &amp; records</h2>
+                <p class="text-sm text-slate-500 dark:text-slate-400">Your pay, statutory details, and personal records.</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <a href="{{ route('portal.payslips') }}" wire:navigate class="ui-card p-5 transition hover:-translate-y-0.5 hover:border-teal-200 dark:hover:border-teal-500/40">
+                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Latest net pay</p>
+                <p class="mt-2 text-xl font-semibold text-navy-900 dark:text-white">
+                    {{ $latestPayslip ? currency_symbol().number_format((float) $latestPayslip->net_pay, 2) : '—' }}
+                </p>
+                <p class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                    {{ $latestPayslip?->payroll?->payroll_date?->toFormattedDateString() ?? 'No payslip yet' }}
+                </p>
+            </a>
+
+            <a href="{{ route('portal.contributions') }}" wire:navigate class="ui-card p-5 transition hover:-translate-y-0.5 hover:border-teal-200 dark:hover:border-teal-500/40">
+                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">YTD gross</p>
+                <p class="mt-2 text-xl font-semibold text-navy-900 dark:text-white">
+                    {{ currency_symbol().number_format((($ytd?->gross_earned ?? 0) / 100), 2) }}
+                </p>
+                <p class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">{{ now()->year }} earnings</p>
+            </a>
+
+            <a href="{{ route('portal.loans') }}" wire:navigate class="ui-card p-5 transition hover:-translate-y-0.5 hover:border-teal-200 dark:hover:border-teal-500/40">
+                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Loan balance</p>
+                <p class="mt-2 text-xl font-semibold text-navy-900 dark:text-white">{{ currency_symbol().number_format($loanBalance, 2) }}</p>
+                <p class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">{{ $activeLoanCount }} active {{ \Illuminate\Support\Str::plural('loan', $activeLoanCount) }}</p>
+            </a>
+
+            <a href="{{ route('portal.certificates') }}" wire:navigate class="ui-card p-5 transition hover:-translate-y-0.5 hover:border-teal-200 dark:hover:border-teal-500/40">
+                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Pending certificates</p>
+                <p class="mt-2 text-xl font-semibold text-navy-900 dark:text-white">{{ $pendingCertificateRequests }}</p>
+                <p class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Awaiting HR approval</p>
+            </a>
+        </div>
+
+        <div class="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            @foreach ($payActions as $action)
+                <a href="{{ route($action['route']) }}" wire:navigate
+                   class="group flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm shadow-sm transition hover:border-teal-200 hover:shadow-panel dark:border-navy-800 dark:bg-navy-900 dark:hover:border-teal-500/40">
+                    <span>
+                        <span class="block font-semibold text-navy-900 group-hover:text-teal-700 dark:text-white dark:group-hover:text-teal-300">{{ $action['label'] }}</span>
+                        <span class="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">{{ $action['description'] }}</span>
+                    </span>
+                    <span aria-hidden="true" class="text-slate-400">&rarr;</span>
                 </a>
             @endforeach
         </div>

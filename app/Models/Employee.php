@@ -90,6 +90,9 @@ class Employee extends Model implements HasMedia
         'position_id',
         'employment_type_id',
         'date_hired',
+        'res_address',
+        'emergency_contact',
+        'emergency_contact_no',
     ];
 
     protected $appends = ['fullname', 'office_name'];
@@ -335,6 +338,11 @@ class Employee extends Model implements HasMedia
     public function certificates()
     {
         return $this->hasMany(EmployeeCertificate::class);
+    }
+
+    public function employmentCertificateRequests()
+    {
+        return $this->hasMany(EmploymentCertificateRequest::class);
     }
 
     public function trainings()

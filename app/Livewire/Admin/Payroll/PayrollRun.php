@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Payroll;
 
+use App\Jobs\NotifyPayslipsReleased;
 use App\Jobs\ProcessPayrollJob;
 use App\Models\Payroll;
 use App\Models\PayrollDate;
@@ -255,6 +256,8 @@ class PayrollRun extends Component
         app(PayrollJournalService::class)->post($payroll);
 
         PayrollAudit::record($payroll, 'approved');
+
+        NotifyPayslipsReleased::dispatch($payroll->getKey());
 
         $this->status = Payroll::STATUS_APPROVED;
         $this->notice = 'Payroll approved and locked.';

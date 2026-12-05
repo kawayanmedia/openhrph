@@ -1,9 +1,13 @@
 <?php
 
+use App\Http\Controllers\Portal\CertificateDownloadController;
 use App\Http\Controllers\Portal\DocumentDownloadController;
+use App\Http\Controllers\Portal\PayslipDownloadController;
+use App\Http\Controllers\Portal\PushSubscriptionController;
 use App\Livewire\Portal\Attendance\AttendanceCreate;
 use App\Livewire\Portal\Attendance\AttendanceIndex;
 use App\Livewire\Portal\Attendance\AttendanceReport;
+use App\Livewire\Portal\Certificates;
 use App\Livewire\Portal\Dashboard;
 use App\Livewire\Portal\Documents;
 use App\Livewire\Portal\Leaves\ApplicantCreate;
@@ -16,7 +20,13 @@ use App\Livewire\Portal\OfficialBusiness\OfficialBusinessCreate;
 use App\Livewire\Portal\OfficialBusiness\OfficialBusinessIndex;
 use App\Livewire\Portal\Overtimes\OvertimeCreate;
 use App\Livewire\Portal\Overtimes\OvertimeIndex;
+use App\Livewire\Portal\Payroll\Compensation;
+use App\Livewire\Portal\Payroll\Contributions;
+use App\Livewire\Portal\Payroll\Loans;
+use App\Livewire\Portal\Payroll\Payslips;
 use App\Livewire\Portal\Performance;
+use App\Livewire\Portal\Profile;
+use App\Livewire\Portal\Requirements;
 use App\Livewire\Portal\Schedules\ScheduleAdjustmentCreate;
 use App\Livewire\Portal\Schedules\ScheduleAdjustmentIndex;
 use App\Livewire\Portal\Schedules\ScheduleCreate;
@@ -71,6 +81,26 @@ Route::middleware('auth:portal')->prefix('portal')->group(function () {
     Route::get('documents', Documents::class)->name('portal.documents');
     Route::get('documents/{document}/download', DocumentDownloadController::class)
         ->name('portal.documents.download');
+
+    Route::get('payslips', Payslips::class)->name('portal.payslips');
+    Route::get('payslips/{payrollDetail}/download', PayslipDownloadController::class)
+        ->name('portal.payslips.download');
+
+    Route::get('compensation', Compensation::class)->name('portal.compensation');
+    Route::get('contributions', Contributions::class)->name('portal.contributions');
+    Route::get('loans', Loans::class)->name('portal.loans');
+
+    Route::get('profile', Profile::class)->name('portal.profile');
+    Route::get('requirements', Requirements::class)->name('portal.requirements');
+
+    Route::get('certificates', Certificates::class)->name('portal.certificates');
+    Route::get('certificates/{certificateRequest}/download', CertificateDownloadController::class)
+        ->name('portal.certificates.download');
+
+    Route::post('push/subscriptions', [PushSubscriptionController::class, 'store'])
+        ->name('portal.push.subscribe');
+    Route::delete('push/subscriptions', [PushSubscriptionController::class, 'destroy'])
+        ->name('portal.push.unsubscribe');
 
     Route::get('signout', function () {
         Auth::logout();
