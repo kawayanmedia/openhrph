@@ -9,9 +9,9 @@ use App\Livewire\Portal\TestPayroll;
 use Bugsnag\BugsnagLaravel\Facades\Bugsnag;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+// The public payroll calculators now live on the marketing website, so the
+// bare domain sends visitors to the admin workspace.
+Route::redirect('/', '/'.trim(config('admin.path'), '/'));
 
 // First-run onboarding for the standalone NativePHP desktop build. The
 // middleware keeps this route out of every web deployment.
