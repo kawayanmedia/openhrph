@@ -28,7 +28,10 @@ final class PhilippinesHolidayProvider implements HolidayProvider
 
     public function calendar(int $year): array
     {
-        $calendar = require __DIR__.'/data/calendar.php';
+        $calendar = array_replace(
+            require __DIR__.'/data/calendar.php',
+            require __DIR__.'/data/calendar-2027.php',
+        );
         $rows = (array) ($calendar[(string) $year] ?? []);
 
         return array_values(array_map(fn (array $row): array => [
