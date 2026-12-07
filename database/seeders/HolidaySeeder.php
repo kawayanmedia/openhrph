@@ -7,10 +7,11 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Artisan;
 
 /**
- * Imports the bundled holiday calendar for every company.
+ * Imports the bundled holiday calendars for every company.
  *
  * The command is company-scoped, so rerunning it after creating a company is
- * safe.
+ * safe. Import the current and following year so payroll calendars can be
+ * prepared ahead of the next payroll year.
  */
 class HolidaySeeder extends Seeder
 {
@@ -22,6 +23,14 @@ class HolidaySeeder extends Seeder
             return;
         }
 
-        Artisan::call('payroll:holidays:import', ['--year' => 2026]);
+        $provider = Installation::jurisdiction()->holidays();
+
+        foreach ([now()->year, now()->addYear()->year] as $year) {
+            if ($provider->calendar($year) === []) {
+                continue;
+            }
+
+            Artisan::call('payroll:holidays:import', ['--year' => $year]);
+        }
     }
 }
