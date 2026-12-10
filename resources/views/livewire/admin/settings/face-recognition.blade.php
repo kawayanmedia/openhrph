@@ -148,7 +148,7 @@
 
             <div class="flex flex-wrap items-center gap-3 border-t border-slate-200 pt-5 dark:border-navy-800">
                 <button type="submit" class="ui-btn-primary" wire:loading.attr="disabled">Save settings</button>
-                <button type="button" wire:click="testConnection" class="ui-btn-secondary" wire:loading.attr="disabled">Test connection</button>
+                <button type="button" wire:click="testConnection" class="ui-btn-secondary" wire:loading.attr="disabled">Save &amp; test connection</button>
                 <span wire:loading class="text-xs text-slate-500 dark:text-slate-400">Working…</span>
             </div>
         </div>

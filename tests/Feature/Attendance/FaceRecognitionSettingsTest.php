@@ -136,5 +136,5 @@ it('renders the face recognition settings page', function () {
         ->get(route('admin.settings.face'))
         ->assertOk()
         ->assertSee('Face Recognition')
-        ->assertSee('Test connection');
+        ->assertSee('Save & test connection');
 });

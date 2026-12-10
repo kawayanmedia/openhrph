@@ -27,7 +27,7 @@ Face attendance is optional. Each company enables it and supplies its own face r
 6. Adjust **Match threshold** if needed. The default `90` is deliberately strict; lower it only if employees are regularly refused in good lighting.
 7. Check the **Collection prefix**. Each company gets its own provider collection named `<prefix>_company_<company id>`, so two companies never share face templates.
 8. Keep **Require challenge-response** on. Employees will be asked to blink or turn their head before the punch is accepted.
-9. Choose **Test connection**, then **Save settings**.
+9. Choose **Save & test connection**, then **Save settings** when you are happy with the values.
 
 Credentials are encrypted with the application key and are only used for the current company. The server environment can also hold fallback credentials for installations that share one provider account; company credentials take precedence.
 
