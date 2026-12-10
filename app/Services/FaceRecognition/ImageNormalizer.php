@@ -19,13 +19,17 @@ final class ImageNormalizer
         }
 
         $payload = preg_replace('/\s+/', '', $matches[2]) ?? '';
+        $maxBytes = (int) config('face-recognition.image.max_bytes', 6 * 1024 * 1024);
+
+        if (strlen($payload) > (int) ceil($maxBytes * 4 / 3) + 1024) {
+            throw InvalidFaceImageException::tooLarge();
+        }
+
         $bytes = base64_decode($payload, true);
 
         if ($bytes === false || $bytes === '') {
             throw InvalidFaceImageException::invalidFormat();
         }
-
-        $maxBytes = (int) config('face-recognition.image.max_bytes', 6 * 1024 * 1024);
 
         if (strlen($bytes) > $maxBytes) {
             throw InvalidFaceImageException::tooLarge();

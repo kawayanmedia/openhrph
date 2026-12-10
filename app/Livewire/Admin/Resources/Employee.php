@@ -24,6 +24,7 @@ use App\Livewire\Admin\Filters\EmploymentStatus;
 use App\Livewire\Admin\Filters\OfficeFilter;
 use App\Livewire\Admin\Resource;
 use App\Livewire\Admin\Support\FormData;
+use App\Livewire\Admin\Support\Navigation;
 use App\Models\CompanyBank;
 use App\Models\Department;
 use App\Models\Employee as EmployeeModel;
@@ -284,7 +285,9 @@ class Employee extends Resource
     {
         return [
             (new AssignEmployeeSchedule($this->resource))->onlyOnDetail(),
-            (new ManageFaceEnrollment($this->resource))->onlyOnDetail(),
+            ...(Navigation::allowsPermission('attendance_management')
+                ? [(new ManageFaceEnrollment($this->resource))->onlyOnDetail()]
+                : []),
             (new StartEmployment)->onlyOnTableRow(),
             (new InitiateSeparation)->onlyOnTableRow(),
             (new ImportData)->onlyOnIndexToolbar(),
