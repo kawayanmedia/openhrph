@@ -135,6 +135,61 @@ it('records a time in from the face kiosk', function () {
         ->and($timesheet->am_login)->toBe('08:15');
 });
 
+it('alternates the kiosk punch between time in and time out', function () {
+    approveFaceFor($this->employee);
+    FakeFaceRecognitionDriver::$nextMatch = matchFor($this->employee);
+
+    $first = kioskChallenge($this);
+
+    $this->actingAs($this->admin)->postJson(route('admin.face-kiosk.scan'), [
+        'token' => $first['token'],
+        'image' => FaceTestImages::jpegDataUrl(),
+    ])->assertOk()->assertJson(['ok' => true, 'punch' => ['direction' => 'in']]);
+
+    Carbon::setTestNow('2026-12-11 17:05:00');
+
+    $second = kioskChallenge($this);
+
+    $this->actingAs($this->admin)->postJson(route('admin.face-kiosk.scan'), [
+        'token' => $second['token'],
+        'image' => FaceTestImages::jpegDataUrl(),
+    ])->assertOk()->assertJson(['ok' => true, 'punch' => ['direction' => 'out']]);
+
+    app(TenantContext::class)->set($this->company->id);
+
+    $timesheet = Timesheet::query()->firstOrFail();
+
+    expect($timesheet->logs)->toHaveCount(2)
+        ->and($timesheet->logs[1]['log_type'])->toBe(1)
+        ->and($timesheet->pm_logout)->toBe('17:05');
+});
+
+it('refuses a face punch on a locked timesheet', function () {
+    approveFaceFor($this->employee);
+    FakeFaceRecognitionDriver::$nextMatch = matchFor($this->employee);
+
+    Timesheet::factory()->create([
+        'company_id' => $this->company->id,
+        'employee_id' => $this->employee->id,
+        'employee_number' => $this->employee->employee_number,
+        'log_date' => '2026-12-11',
+        'day_type' => Timesheet::REGULAR_DAY,
+        'day_rate_code' => Timesheet::REGULAR_DAY,
+        'is_locked' => true,
+    ]);
+
+    $challenge = kioskChallenge($this);
+
+    $this->actingAs($this->admin)->postJson(route('admin.face-kiosk.scan'), [
+        'token' => $challenge['token'],
+        'image' => FaceTestImages::jpegDataUrl(),
+    ])->assertOk()->assertJson(['ok' => false, 'code' => 'locked']);
+
+    app(TenantContext::class)->set($this->company->id);
+
+    expect(Timesheet::query()->firstOrFail()->logs)->toBeNull();
+});
+
 it('does not record a punch when the face is not recognised', function () {
     approveFaceFor($this->employee);
     FakeFaceRecognitionDriver::$nextMatch = null;

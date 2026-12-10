@@ -62,7 +62,7 @@ it('fails a blink challenge when only one frame shows closed eyes', function () 
         ->and($result->reason)->toBe('liveness_failed');
 });
 
-it('passes a directional head turn and rejects the opposite direction', function () {
+it('passes a head turn in either direction and rejects a still face', function () {
     $pass = $this->evaluator->evaluate(
         ['turn_left' => [[turnedLeft()], [turnedLeft()], [face()]]],
         ['turn_left'],
@@ -71,7 +71,7 @@ it('passes a directional head turn and rejects the opposite direction', function
     );
 
     $fail = $this->evaluator->evaluate(
-        ['turn_left' => [[turnedRight()], [turnedRight()], [face()]]],
+        ['turn_left' => [[face()], [face()], [face()]]],
         ['turn_left'],
         [face()],
         $this->config,

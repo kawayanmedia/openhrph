@@ -15,12 +15,13 @@ This guide is for developers, integrators, and system administrators who build, 
 4. [Admin panel](admin-panel.md) — how the Livewire admin works and how to extend it.
 5. [Data import](data-import.md) — the workbook import pipeline, sheets, columns, and limits.
 6. [Attendance devices](attendance-devices.md) — ADMS push, device pull drivers, the on-premise agent, and log file imports.
-7. [Payroll engine](payroll-engine.md) — the Go engine and statutory tables.
-8. [Government and Private sectors](sectors.md) — sector policy, catalogues, and the regulatory research matrix.
-9. [Testing](testing.md) — Pest, Playwright, and Go tests.
-10. [Multi-tenancy](../tenancy.md) — tenant resolution and scoping rules.
-11. [Troubleshooting](troubleshooting.md) — common setup and runtime failures.
-12. [AWS AMI deployment](../deployment/aws-ami.md) — production infrastructure.
+7. [Face recognition](face-recognition.md) — face enrolment, challenge-response liveness, and the provider driver contract.
+8. [Payroll engine](payroll-engine.md) — the Go engine and statutory tables.
+9. [Government and Private sectors](sectors.md) — sector policy, catalogues, and the regulatory research matrix.
+10. [Testing](testing.md) — Pest, Playwright, and Go tests.
+11. [Multi-tenancy](../tenancy.md) — tenant resolution and scoping rules.
+12. [Troubleshooting](troubleshooting.md) — common setup and runtime failures.
+13. [AWS AMI deployment](../deployment/aws-ami.md) — production infrastructure.
 
 ## Repository map
 
@@ -73,6 +74,7 @@ This guide is for developers, integrators, and system administrators who build, 
 | Add a dashboard metric | `app/Livewire/Admin/Metrics/` |
 | Change the import template or add an import sheet | `app/Imports/` and `docs/developer-guide/data-import.md` |
 | Change device protocols, ADMS, or attendance ingestion | `kawayanmedia/attendance/src` and `docs/developer-guide/attendance-devices.md` |
+| Change face recognition, providers or liveness | `app/Services/FaceRecognition/`, `resources/js/face-capture.js`, and `docs/developer-guide/face-recognition.md` |
 | Change the admin menu | `config/admin.php` and `app/Livewire/Admin/Support/Navigation.php` |
 | Add, remove or gate an HR module | `app/Enums/HrModule.php`, `app/Support/Features/`, and `docs/developer-guide/modules.md` |
 | Change payroll rules | `payroll-engine/internal/` and `config/payroll.php` |

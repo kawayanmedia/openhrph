@@ -34,7 +34,7 @@ final readonly class FacePunchResult
         return new self(
             false,
             'inactive_employee',
-            $employee->first_name . '\'s record is not active. Ask HR for help.',
+            $employee->fullname . ' is not active. Ask HR for help.',
             self::employeePayload($employee),
         );
     }

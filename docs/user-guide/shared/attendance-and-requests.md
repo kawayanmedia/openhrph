@@ -51,6 +51,16 @@ Each row shows time in/out, **Worked Hours** and a status badge: **Open**, **Mis
 
 Always review the timesheet before processing payroll. Look for missing days, duplicate entries, and unusual overtime. See [Timesheet management](timesheet-management.md) for the common problems and the full cut-off checklist.
 
+## Face attendance
+
+Face recognition is an optional attendance channel that records the same timesheet punches as the portal and devices. A company enables it under **Time and Attendance → Attendance → Face Recognition**, supplies its own provider credentials, and then enrols employees.
+
+- HR can enrol an employee from the employee record (**Face ID**) or approve a self-enrolment from **Face Enrollments**.
+- Employees can use the shared **Face Kiosk** page or **Punch with face** in the portal timesheet.
+- Each check asks the employee to blink or turn their head before the punch is accepted.
+
+See [Face attendance](face-attendance.md) for setup, enrolment, approval and troubleshooting.
+
 ## Attendance devices
 
 Open **Attendance → Devices** to register and monitor the time clocks that send punches.

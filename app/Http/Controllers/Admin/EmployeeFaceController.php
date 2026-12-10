@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Face\FaceController;
+use App\Livewire\Admin\Support\Navigation;
 use App\Models\Employee;
 use App\Models\EmployeeFaceProfile;
 use App\Services\Attendance\FaceEnrollmentService;
@@ -26,6 +27,7 @@ class EmployeeFaceController extends FaceController
         FaceEnrollmentService $enrollments,
     ): JsonResponse {
         abort_unless(Auth::user()?->can(config('admin.gate')), 403);
+        abort_unless(Navigation::allowsPermission('attendance_management'), 403);
 
         try {
             $payload = $scans->parse(
@@ -58,6 +60,7 @@ class EmployeeFaceController extends FaceController
     public function destroy(Employee $employee, FaceEnrollmentService $enrollments): JsonResponse
     {
         abort_unless(Auth::user()?->can(config('admin.gate')), 403);
+        abort_unless(Navigation::allowsPermission('attendance_management'), 403);
 
         try {
             $enrollments->remove($employee, Auth::user());
@@ -75,6 +78,7 @@ class EmployeeFaceController extends FaceController
     public function photo(EmployeeFaceProfile $profile): BinaryFileResponse
     {
         abort_unless(Auth::user()?->can(config('admin.gate')), 403);
+        abort_unless(Navigation::allowsPermission('attendance_management'), 403);
 
         $path = (string) ($profile->pending_image_path ?? '');
         $disk = Storage::disk('local');

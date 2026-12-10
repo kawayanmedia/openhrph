@@ -51,10 +51,6 @@ abstract class FaceController extends Controller
      */
     protected function verifyLiveness(FaceRecognitionManager $manager, array $payload): void
     {
-        if ($payload['actions'] === []) {
-            return;
-        }
-
         $manager->driver()->verifyLiveness(
             $payload['frames'],
             $payload['actions'],

@@ -114,9 +114,10 @@ final class LivenessEvaluator
 
         $threshold = (float) ($config['turn_threshold_degrees'] ?? 18);
 
-        return $direction === 'left'
-            ? (float) $yaw <= -$threshold
-            : (float) $yaw >= $threshold;
+        // The provider does not document a reliable yaw sign for camera
+        // images, so either side counts as the requested head turn. Blink and
+        // the random prompt still prevent a static photo from passing.
+        return abs((float) $yaw) >= $threshold;
     }
 
     /**

@@ -29,6 +29,8 @@ class FaceRecognition extends Component
 
     public string $session_token = '';
 
+    public string $credentials_json = '';
+
     public bool $clear_credentials = false;
 
     public bool $has_stored_credentials = false;
@@ -104,6 +106,7 @@ class FaceRecognition extends Component
             'access_key_id' => ['nullable', 'string', 'max:255'],
             'secret_access_key' => ['nullable', 'string', 'max:1024'],
             'session_token' => ['nullable', 'string', 'max:4096'],
+            'credentials_json' => ['nullable', 'string', 'max:10000', $this->jsonRule('Driver credentials must be a JSON object.')],
             'collection_prefix' => ['required', 'string', 'max:40', 'regex:/^[A-Za-z0-9_-]+$/'],
             'match_threshold' => ['required', 'integer', 'min:50', 'max:100'],
             'options' => ['nullable', 'string', 'max:10000', $this->jsonRule()],
@@ -115,15 +118,34 @@ class FaceRecognition extends Component
             return false;
         }
 
+        if ($this->driver !== 'rekognition'
+            && trim($this->credentials_json) !== ''
+            && $this->decodedCredentials() === null
+        ) {
+            $this->addError('credentials_json', 'Driver credentials must be a JSON object.');
+
+            return false;
+        }
+
         $setting = CompanyFaceRecognitionSetting::query()->first();
         $stored = (array) ($setting?->credentials ?? []);
-        $credentials = $this->clear_credentials ? [] : array_filter([
-            'access_key_id' => trim($this->access_key_id) ?: ($stored['access_key_id'] ?? null),
-            'secret_access_key' => trim($this->secret_access_key) ?: ($stored['secret_access_key'] ?? null),
-            'session_token' => trim($this->session_token) ?: ($stored['session_token'] ?? null),
-        ]);
+
+        if ($this->clear_credentials) {
+            $credentials = [];
+        } elseif ($this->driver === 'rekognition') {
+            $credentials = array_filter([
+                'access_key_id' => trim($this->access_key_id) ?: ($stored['access_key_id'] ?? null),
+                'secret_access_key' => trim($this->secret_access_key) ?: ($stored['secret_access_key'] ?? null),
+                'session_token' => trim($this->session_token) ?: ($stored['session_token'] ?? null),
+            ]);
+        } else {
+            $credentials = $this->credentials_json !== ''
+                ? (array) $this->decodedCredentials()
+                : $stored;
+        }
 
         if ($this->enabled
+            && $this->driver === 'rekognition'
             && ! $this->use_default_credentials
             && (empty($credentials['access_key_id']) || empty($credentials['secret_access_key']))
             && ! $this->envCredentialsExist()
@@ -171,6 +193,7 @@ class FaceRecognition extends Component
         $this->access_key_id = '';
         $this->secret_access_key = '';
         $this->session_token = '';
+        $this->credentials_json = '';
 
         return true;
     }
@@ -197,6 +220,7 @@ class FaceRecognition extends Component
         $this->options = $options === []
             ? ''
             : (string) json_encode($options, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+        $this->credentials_json = '';
     }
 
     /**
@@ -215,9 +239,19 @@ class FaceRecognition extends Component
         return is_array($decoded) ? $decoded : null;
     }
 
-    private function jsonRule(): Closure
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function decodedCredentials(): ?array
     {
-        return function (string $attribute, mixed $value, Closure $fail): void {
+        $decoded = json_decode($this->credentials_json, true);
+
+        return is_array($decoded) ? $decoded : null;
+    }
+
+    private function jsonRule(string $message = 'Driver options must be valid JSON.'): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail) use ($message): void {
             $value = trim((string) $value);
 
             if ($value === '') {
@@ -227,7 +261,7 @@ class FaceRecognition extends Component
             json_decode($value, true);
 
             if (json_last_error() !== JSON_ERROR_NONE) {
-                $fail('Driver options must be valid JSON.');
+                $fail($message);
             }
         };
     }

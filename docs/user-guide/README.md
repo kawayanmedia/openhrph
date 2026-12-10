@@ -38,7 +38,7 @@ Both editions follow the same structure:
 | Shared module group | Guides |
 | --- | --- |
 | People and organization | Employees, organization and positions, documents and workflow |
-| Time and attendance | Attendance and requests, timesheet management, workforce corrections |
+| Time and attendance | Attendance and requests, face attendance, timesheet management, workforce corrections |
 | Payroll and reporting | Payroll, reports and payslips, workforce analytics |
 | HR administration | Performance, learning, retirement, compliance, employee self-service |
 | Settings and help | Settings and access, troubleshooting |

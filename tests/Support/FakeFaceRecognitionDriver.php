@@ -25,6 +25,9 @@ class FakeFaceRecognitionDriver implements FaceRecognitionDriver
     /** @var array<int, string> */
     public static array $deleted = [];
 
+    /** @var array<string, mixed>|null */
+    public static ?array $lastConfig = null;
+
     /** @var array<string, mixed> */
     public array $config = [];
 
@@ -34,6 +37,7 @@ class FakeFaceRecognitionDriver implements FaceRecognitionDriver
     public function __construct(array $config = [])
     {
         $this->config = $config;
+        self::$lastConfig = $config;
     }
 
     public static function reset(): void
@@ -44,6 +48,7 @@ class FakeFaceRecognitionDriver implements FaceRecognitionDriver
         self::$collections = [];
         self::$enrolled = [];
         self::$deleted = [];
+        self::$lastConfig = null;
     }
 
     public function ensureCollection(string $collectionId): void

@@ -4,6 +4,7 @@ use App\Livewire\Admin\Settings\FaceRecognition as FaceRecognitionSettings;
 use App\Models\Company;
 use App\Models\CompanyFaceRecognitionSetting;
 use App\Models\User;
+use App\Services\FaceRecognition\FaceRecognitionManager;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -60,6 +61,36 @@ it('saves company credentials encrypted at rest', function () {
 
     expect($raw)->not->toContain('super-secret-value')
         ->and($raw)->not->toContain('AKIATESTVALUE');
+});
+
+it('stores generic credentials for a non-AWS driver', function () {
+    config(['face-recognition.drivers.local' => FakeFaceRecognitionDriver::class]);
+
+    Livewire::actingAs($this->admin)
+        ->test(FaceRecognitionSettings::class)
+        ->set('enabled', true)
+        ->set('driver', 'local')
+        ->set('credentials_json', '{"api_key":"local-secret"}')
+        ->set('collection_prefix', 'acme-local')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    app(TenantContext::class)->set($this->company->id);
+
+    $setting = CompanyFaceRecognitionSetting::query()->firstOrFail();
+
+    expect($setting->driver)->toBe('local')
+        ->and($setting->credentials)->toBe(['api_key' => 'local-secret']);
+
+    $raw = DB::table('company_face_recognition_settings')->value('credentials');
+
+    expect($raw)->not->toContain('local-secret');
+
+    app(FaceRecognitionManager::class)->refresh();
+    app(FaceRecognitionManager::class)->configuredDriver();
+
+    expect(FakeFaceRecognitionDriver::$lastConfig['credentials'])
+        ->toBe(['api_key' => 'local-secret']);
 });
 
 it('tests the provider connection with the saved driver', function () {

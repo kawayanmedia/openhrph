@@ -45,6 +45,21 @@ final class FaceRecognitionManager
 
     public function isEnabled(): bool
     {
+        if (! $this->enabledSwitch()) {
+            return false;
+        }
+
+        try {
+            $this->driverConfig();
+        } catch (NotConfiguredException) {
+            return false;
+        }
+
+        return true;
+    }
+
+    public function enabledSwitch(): bool
+    {
         return (bool) ($this->settings()?->enabled ?? config('face-recognition.enabled', false));
     }
 
@@ -77,7 +92,7 @@ final class FaceRecognitionManager
 
     public function driver(): FaceRecognitionDriver
     {
-        if (! $this->isEnabled()) {
+        if (! $this->enabledSwitch()) {
             throw NotConfiguredException::disabled();
         }
 
@@ -119,24 +134,29 @@ final class FaceRecognitionManager
         $accessKey = (string) ($stored['access_key_id'] ?? $aws['access_key_id'] ?? '');
         $secretKey = (string) ($stored['secret_access_key'] ?? $aws['secret_access_key'] ?? '');
         $sessionToken = (string) ($stored['session_token'] ?? $aws['session_token'] ?? '');
-
-        if (! $useDefault && ($accessKey === '' || $secretKey === '')) {
-            throw NotConfiguredException::missingCredentials();
-        }
-
         $region = (string) ($this->settings()?->region ?: $aws['region'] ?? '');
 
-        if ($this->driverName() === 'rekognition' && $region === '') {
-            throw NotConfiguredException::missingCredentials();
+        if ($this->driverName() === 'rekognition') {
+            if (! $useDefault && ($accessKey === '' || $secretKey === '')) {
+                throw NotConfiguredException::missingCredentials();
+            }
+
+            if ($region === '') {
+                throw NotConfiguredException::missingCredentials();
+            }
         }
 
-        $credentials = $useDefault
-            ? null
-            : array_filter([
+        if ($useDefault) {
+            $credentials = null;
+        } elseif ($this->driverName() === 'rekognition') {
+            $credentials = array_filter([
                 'key' => $accessKey,
                 'secret' => $secretKey,
                 'token' => $sessionToken !== '' ? $sessionToken : null,
             ]);
+        } else {
+            $credentials = $stored === [] ? null : $stored;
+        }
 
         return [
             'region' => $region,

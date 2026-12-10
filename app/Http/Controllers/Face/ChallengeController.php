@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Face;
 
+use App\Livewire\Admin\Support\Navigation;
 use App\Models\Employee;
 use App\Services\FaceRecognition\ChallengeService;
 use App\Services\FaceRecognition\Exceptions\NotConfiguredException;
@@ -19,6 +20,7 @@ class ChallengeController extends FaceController
         ChallengeService $challenges,
     ): JsonResponse {
         abort_unless(Auth::user()?->can(config('admin.gate')), 403);
+        abort_unless(Navigation::allowsPermission('attendance_management'), 403);
 
         try {
             return $this->issue($manager, $challenges, ChallengeService::PURPOSE_KIOSK);
@@ -33,6 +35,7 @@ class ChallengeController extends FaceController
         ChallengeService $challenges,
     ): JsonResponse {
         abort_unless(Auth::user()?->can(config('admin.gate')), 403);
+        abort_unless(Navigation::allowsPermission('attendance_management'), 403);
 
         try {
             return $this->issue(

@@ -8,10 +8,12 @@ use App\Services\FaceRecognition\Data\FaceMatch;
 use App\Services\FaceRecognition\Data\LivenessResult;
 use App\Services\FaceRecognition\Exceptions\FaceRecognitionException;
 use App\Services\FaceRecognition\Exceptions\LivenessFailedException;
+use App\Services\FaceRecognition\Exceptions\MultipleFacesException;
 use App\Services\FaceRecognition\Exceptions\NoFaceDetectedException;
 use App\Services\FaceRecognition\Exceptions\ProviderException;
 use Aws\Exception\AwsException;
 use Aws\Rekognition\RekognitionClient;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * AWS Rekognition face collections.
@@ -34,7 +36,11 @@ final class RekognitionDriver implements FaceRecognitionDriver
 
     public function ensureCollection(string $collectionId): void
     {
-        if (isset($this->collections[$collectionId])) {
+        $cacheKey = $this->collectionCacheKey($collectionId);
+
+        if (isset($this->collections[$collectionId]) || Cache::has($cacheKey)) {
+            $this->collections[$collectionId] = true;
+
             return;
         }
 
@@ -45,6 +51,8 @@ final class RekognitionDriver implements FaceRecognitionDriver
                 throw $this->mapException($exception);
             }
         }
+
+        Cache::put($cacheKey, true, now()->addDay());
 
         $this->collections[$collectionId] = true;
     }
@@ -62,7 +70,23 @@ final class RekognitionDriver implements FaceRecognitionDriver
                 'QualityFilter' => $this->option('quality_filter', 'MEDIUM'),
             ]);
         } catch (AwsException $exception) {
-            throw $this->mapException($exception);
+            if ($exception->getAwsErrorCode() === 'ResourceNotFoundException') {
+                $this->forgetCollection($collectionId);
+                $this->ensureCollection($collectionId);
+                try {
+                    $result = $this->client()->indexFaces([
+                        'CollectionId' => $collectionId,
+                        'ExternalImageId' => $externalId,
+                        'Image' => ['Bytes' => $imageBytes],
+                        'MaxFaces' => 1,
+                        'QualityFilter' => $this->option('quality_filter', 'MEDIUM'),
+                    ]);
+                } catch (AwsException $retryException) {
+                    throw $this->mapException($retryException);
+                }
+            } else {
+                throw $this->mapException($exception);
+            }
         }
 
         $record = $result['FaceRecords'][0] ?? null;
@@ -111,6 +135,20 @@ final class RekognitionDriver implements FaceRecognitionDriver
 
     public function verifyLiveness(array $frames, array $actions, string $canonicalImage): LivenessResult
     {
+        $canonical = $this->detectFaces($canonicalImage);
+
+        if (count($canonical) === 0) {
+            throw new NoFaceDetectedException;
+        }
+
+        if (count($canonical) > 1) {
+            throw new MultipleFacesException;
+        }
+
+        if ($actions === []) {
+            return LivenessResult::pass();
+        }
+
         $detections = [];
 
         foreach ($actions as $action) {
@@ -126,7 +164,7 @@ final class RekognitionDriver implements FaceRecognitionDriver
         $result = (new LivenessEvaluator)->evaluate(
             $detections,
             $actions,
-            $this->detectFaces($canonicalImage),
+            $canonical,
             $this->livenessConfig(),
         );
 
@@ -155,7 +193,7 @@ final class RekognitionDriver implements FaceRecognitionDriver
             }
 
             if ($code === 'ResourceNotFoundException' && $retry) {
-                unset($this->collections[$collectionId]);
+                $this->forgetCollection($collectionId);
                 $this->ensureCollection($collectionId);
 
                 return $this->searchOnce($collectionId, $imageBytes, $threshold, false);
@@ -263,6 +301,17 @@ final class RekognitionDriver implements FaceRecognitionDriver
     private function option(string $key, mixed $default): mixed
     {
         return $this->config['options'][$key] ?? $default;
+    }
+
+    private function collectionCacheKey(string $collectionId): string
+    {
+        return 'face-recognition:collection:' . $collectionId;
+    }
+
+    private function forgetCollection(string $collectionId): void
+    {
+        unset($this->collections[$collectionId]);
+        Cache::forget($this->collectionCacheKey($collectionId));
     }
 
     private function mapException(AwsException $exception): FaceRecognitionException

@@ -37,7 +37,7 @@
             <div class="grid gap-4 sm:grid-cols-2">
                 <div>
                     <label for="driver" class="block text-sm font-medium text-slate-700 dark:text-slate-200">Driver</label>
-                    <select id="driver" wire:model="driver" class="ui-input mt-1">
+                    <select id="driver" wire:model.live="driver" class="ui-input mt-1">
                         @foreach ($drivers as $value => $label)
                             <option value="{{ $value }}">{{ $label }}</option>
                         @endforeach
@@ -64,31 +64,42 @@
                     </p>
                 @endif
 
-                <div class="mt-4 grid gap-4 sm:grid-cols-2">
-                    <div>
-                        <label for="access_key_id" class="block text-sm font-medium text-slate-700 dark:text-slate-200">Access key ID</label>
-                        <input id="access_key_id" type="text" wire:model="access_key_id" maxlength="255"
-                               placeholder="{{ $has_stored_credentials ? 'Saved — leave blank to keep' : 'AKIA…' }}"
+                @if ($driver === 'rekognition')
+                    <div class="mt-4 grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <label for="access_key_id" class="block text-sm font-medium text-slate-700 dark:text-slate-200">Access key ID</label>
+                            <input id="access_key_id" type="text" wire:model="access_key_id" maxlength="255"
+                                   placeholder="{{ $has_stored_credentials ? 'Saved — leave blank to keep' : 'AKIA…' }}"
+                                   autocomplete="off" class="ui-input mt-1">
+                            @error('access_key_id') <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p> @enderror
+                        </div>
+
+                        <div>
+                            <label for="secret_access_key" class="block text-sm font-medium text-slate-700 dark:text-slate-200">Secret access key</label>
+                            <input id="secret_access_key" type="password" wire:model="secret_access_key" maxlength="1024"
+                                   placeholder="{{ $has_stored_credentials ? 'Saved — leave blank to keep' : 'Secret key' }}"
+                                   autocomplete="new-password" class="ui-input mt-1">
+                            @error('secret_access_key') <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p> @enderror
+                        </div>
+                    </div>
+
+                    <div class="mt-4">
+                        <label for="session_token" class="block text-sm font-medium text-slate-700 dark:text-slate-200">Session token (optional)</label>
+                        <input id="session_token" type="password" wire:model="session_token" maxlength="4096"
+                               placeholder="{{ $has_stored_credentials ? 'Saved — leave blank to keep' : 'Only for temporary credentials' }}"
                                autocomplete="off" class="ui-input mt-1">
-                        @error('access_key_id') <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p> @enderror
+                        @error('session_token') <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p> @enderror
                     </div>
-
-                    <div>
-                        <label for="secret_access_key" class="block text-sm font-medium text-slate-700 dark:text-slate-200">Secret access key</label>
-                        <input id="secret_access_key" type="password" wire:model="secret_access_key" maxlength="1024"
-                               placeholder="{{ $has_stored_credentials ? 'Saved — leave blank to keep' : 'Secret key' }}"
-                               autocomplete="new-password" class="ui-input mt-1">
-                        @error('secret_access_key') <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p> @enderror
+                @else
+                    <div class="mt-4">
+                        <label for="credentials_json" class="block text-sm font-medium text-slate-700 dark:text-slate-200">Driver credentials (JSON)</label>
+                        <textarea id="credentials_json" wire:model="credentials_json" rows="4"
+                                  placeholder="{{ $has_stored_credentials ? 'Saved — leave blank to keep' : '{"api_key": "…"}' }}"
+                                  class="ui-input mt-1 font-mono text-xs"></textarea>
+                        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Stored encrypted and passed to the driver as its credentials array. Leave blank to keep the saved value.</p>
+                        @error('credentials_json') <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p> @enderror
                     </div>
-                </div>
-
-                <div class="mt-4">
-                    <label for="session_token" class="block text-sm font-medium text-slate-700 dark:text-slate-200">Session token (optional)</label>
-                    <input id="session_token" type="password" wire:model="session_token" maxlength="4096"
-                           placeholder="{{ $has_stored_credentials ? 'Saved — leave blank to keep' : 'Only for temporary credentials' }}"
-                           autocomplete="off" class="ui-input mt-1">
-                    @error('session_token') <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p> @enderror
-                </div>
+                @endif
 
                 <div class="mt-4 space-y-2">
                     <label class="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200">

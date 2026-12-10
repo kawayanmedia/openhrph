@@ -51,6 +51,7 @@ const sidebars: SidebarsConfig = {
           collapsed: false,
           items: [
             'shared/attendance-and-requests',
+            'shared/face-attendance',
             'shared/timesheet-management',
             'shared/workforce-corrections',
           ],
