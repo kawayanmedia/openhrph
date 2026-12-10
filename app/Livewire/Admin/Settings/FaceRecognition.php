@@ -21,6 +21,8 @@ class FaceRecognition extends Component
 
     public string $driver = 'rekognition';
 
+    public string $original_driver = '';
+
     public string $region = '';
 
     public string $access_key_id = '';
@@ -141,7 +143,7 @@ class FaceRecognition extends Component
         } else {
             $credentials = $this->credentials_json !== ''
                 ? (array) $this->decodedCredentials()
-                : $stored;
+                : ($this->driver === $this->original_driver ? $stored : []);
         }
 
         if ($this->enabled
@@ -189,6 +191,7 @@ class FaceRecognition extends Component
         );
 
         $this->has_stored_credentials = $credentials !== [];
+        $this->original_driver = $this->driver;
         $this->clear_credentials = false;
         $this->access_key_id = '';
         $this->secret_access_key = '';
@@ -204,6 +207,7 @@ class FaceRecognition extends Component
 
         $this->enabled = (bool) ($setting?->enabled ?? config('face-recognition.enabled', false));
         $this->driver = (string) ($setting?->driver ?? config('face-recognition.driver', 'rekognition'));
+        $this->original_driver = $this->driver;
         $this->region = (string) ($setting?->region ?? config('face-recognition.aws.region', ''));
         $this->use_default_credentials = (bool) ($setting?->use_default_credentials
             ?? config('face-recognition.aws.use_default_credentials', false));

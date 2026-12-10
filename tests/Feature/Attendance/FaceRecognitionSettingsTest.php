@@ -93,6 +93,30 @@ it('stores generic credentials for a non-AWS driver', function () {
         ->toBe(['api_key' => 'local-secret']);
 });
 
+it('does not carry aws credentials over to another driver', function () {
+    config(['face-recognition.drivers.local' => FakeFaceRecognitionDriver::class]);
+
+    CompanyFaceRecognitionSetting::create([
+        'company_id' => $this->company->id,
+        'enabled' => true,
+        'driver' => 'rekognition',
+        'region' => 'ap-southeast-1',
+        'credentials' => ['access_key_id' => 'old-key', 'secret_access_key' => 'old-secret'],
+        'collection_prefix' => 'acme',
+        'match_threshold' => 90,
+    ]);
+
+    Livewire::actingAs($this->admin)
+        ->test(FaceRecognitionSettings::class)
+        ->set('driver', 'local')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    app(TenantContext::class)->set($this->company->id);
+
+    expect(CompanyFaceRecognitionSetting::query()->firstOrFail()->credentials)->toBeNull();
+});
+
 it('tests the provider connection with the saved driver', function () {
     CompanyFaceRecognitionSetting::create([
         'company_id' => $this->company->id,
