@@ -17,9 +17,9 @@ use Illuminate\Support\Facades\Route;
 
 $app = Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
-        web: __DIR__.'/../routes/web.php',
-        commands: __DIR__.'/../routes/console.php',
-        channels: __DIR__.'/../routes/channels.php',
+        web: __DIR__ . '/../routes/web.php',
+        commands: __DIR__ . '/../routes/console.php',
+        channels: __DIR__ . '/../routes/channels.php',
         health: '/up',
         then: function () {
             Route::middleware('api')
@@ -48,7 +48,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
                 return route('portal.login');
             }
 
-            if ($request->is(trim(config('admin.path'), '/'), trim(config('admin.path'), '/').'/*', 'email/verify', 'email/verify/*', 'email/verification-notification')) {
+            if ($request->is(trim(config('admin.path'), '/'), trim(config('admin.path'), '/') . '/*', 'email/verify', 'email/verify/*', 'email/verification-notification')) {
                 return route('admin.login');
             }
 
@@ -88,7 +88,6 @@ $app = Application::configure(basePath: dirname(__DIR__))
 
         $middleware->preventRequestForgery(except: [
             'contis/*',
-            'face/*',
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
@@ -98,7 +97,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
 // electron-builder drops dotfiles from the packaged desktop app, so it never
 // receives the .env NativePHP copies into the build directory. Fall back to the
 // copy `desktop:export-env` writes during the build.
-if (! is_file(dirname(__DIR__).'/.env') && is_file(__DIR__.'/desktop.env')) {
+if (! is_file(dirname(__DIR__) . '/.env') && is_file(__DIR__ . '/desktop.env')) {
     $app->loadEnvironmentFrom('bootstrap/desktop.env');
 }
 

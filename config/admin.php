@@ -307,7 +307,10 @@ return [
                     'label' => 'Attendance',
                     'items' => [
                         ['type' => 'link', 'url' => '/settings/attendance', 'label' => 'Attendance Settings', 'can' => 'attendance_settings'],
+                        ['type' => 'link', 'url' => '/settings/face-recognition', 'label' => 'Face Recognition', 'can' => 'attendance_settings'],
                         ['type' => 'resource', 'key' => 'device', 'label' => 'Device', 'can' => 'devices'],
+                        ['type' => 'link', 'url' => '/attendance/face-kiosk', 'label' => 'Face Kiosk', 'can' => 'attendance_management'],
+                        ['type' => 'link', 'url' => '/attendance/face-enrollments', 'label' => 'Face Enrollments', 'can' => 'attendance_management'],
                         ['type' => 'resource', 'key' => 'holiday', 'label' => 'Holiday'],
                         ['type' => 'resource', 'key' => 'rate', 'label' => 'Rate'],
                         ['type' => 'resource', 'key' => 'tardiness', 'label' => 'Tardiness', 'can' => 'tardiness'],

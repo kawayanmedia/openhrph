@@ -52,25 +52,72 @@
                         </dl>
                     </div>
 
-                    <div class="mt-6 flex gap-3 sm:mt-0">
-                        <button
-                            type="button"
-                            wire:click="timeIn"
-                            wire:loading.attr="disabled"
-                            @disabled(! $today['can_record'] || $today['next'] !== 0)
-                            class="ui-btn-primary disabled:cursor-not-allowed disabled:bg-gray-300"
-                        >
-                            Time In
-                        </button>
-                        <button
-                            type="button"
-                            wire:click="timeOut"
-                            wire:loading.attr="disabled"
-                            @disabled(! $today['can_record'] || $today['next'] !== 1)
-                            class="ui-btn-secondary focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-100 dark:bg-navy-800 disabled:text-slate-400"
-                        >
-                            Time Out
-                        </button>
+                    <div class="mt-6 sm:mt-0" x-data="{ faceOpen: false }"
+                         x-on:face-capture-success.window="faceOpen = false; $wire.facePunched($event.detail.message)">
+                        <div class="flex flex-wrap gap-3">
+                            <button
+                                type="button"
+                                wire:click="timeIn"
+                                wire:loading.attr="disabled"
+                                @disabled(! $today['can_record'] || $today['next'] !== 0)
+                                class="ui-btn-primary disabled:cursor-not-allowed disabled:bg-gray-300"
+                            >
+                                Time In
+                            </button>
+                            <button
+                                type="button"
+                                wire:click="timeOut"
+                                wire:loading.attr="disabled"
+                                @disabled(! $today['can_record'] || $today['next'] !== 1)
+                                class="ui-btn-secondary focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-100 dark:bg-navy-800 disabled:text-slate-400"
+                            >
+                                Time Out
+                            </button>
+                            @if ($faceEnabled)
+                                <button
+                                    type="button"
+                                    @click="faceOpen = true"
+                                    @disabled(! $today['can_record'])
+                                    class="ui-btn-secondary disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 dark:bg-navy-800"
+                                >
+                                    Punch with face
+                                </button>
+                            @endif
+                        </div>
+
+                        <div x-show="faceOpen" x-cloak
+                             class="fixed inset-0 z-50 flex items-center justify-center bg-navy-950/70 p-4 backdrop-blur-sm"
+                             @keydown.escape.window="faceOpen = false; $dispatch('face-capture-stop')">
+                            <div class="w-full max-w-lg overflow-hidden rounded-2xl bg-white p-5 shadow-xl dark:bg-navy-900">
+                                <div class="flex items-start justify-between gap-3">
+                                    <div>
+                                        <h3 class="text-lg font-semibold text-navy-900 dark:text-white">Punch with your face</h3>
+                                        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Follow the prompts, then your next punch is recorded automatically.</p>
+                                    </div>
+                                    <button type="button"
+                                            @click="faceOpen = false; $dispatch('face-capture-stop')"
+                                            class="rounded-lg px-2 py-1 text-2xl leading-none text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-navy-800 dark:hover:text-white"
+                                            aria-label="Close">&times;</button>
+                                </div>
+
+                                <div class="mt-4">
+                                    @if (! $faceEnrolled)
+                                        <div class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+                                            Your Face ID is not approved yet. Enrol once and wait for HR to approve it.
+                                        </div>
+                                        <a href="{{ route('portal.face') }}" class="ui-btn-primary mt-4">Set up Face ID</a>
+                                    @else
+                                        <x-face-capture
+                                            mode="punch"
+                                            purpose="punch"
+                                            :challenge-url="route('portal.face.challenge')"
+                                            :submit-url="route('portal.timesheet.face-punch')"
+                                            :enabled="$faceEnabled"
+                                        />
+                                    @endif
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
 

@@ -6,6 +6,7 @@ use App\Models\Employee;
 use App\Models\Timesheet;
 use App\Services\Attendance\AttendancePeriod;
 use App\Services\Attendance\TimesheetLogRecorder;
+use App\Services\FaceRecognition\FaceRecognitionManager;
 use Carbon\CarbonImmutable;
 use Livewire\Component;
 use Throwable;
@@ -21,6 +22,10 @@ class TimesheetPunch extends Component
     public array $rows = [];
 
     public ?string $status = null;
+
+    public bool $faceEnabled = false;
+
+    public bool $faceEnrolled = false;
 
     public function mount(): void
     {
@@ -103,8 +108,14 @@ class TimesheetPunch extends Component
             return;
         }
 
-        $this->status = ($result['log_type'] === 0 ? 'Time in recorded at ' : 'Time out recorded at ').$moment->format('h:i A').'.';
+        $this->status = ($result['log_type'] === 0 ? 'Time in recorded at ' : 'Time out recorded at ') . $moment->format('h:i A') . '.';
 
+        $this->load();
+    }
+
+    public function facePunched(string $message): void
+    {
+        $this->status = $message;
         $this->load();
     }
 
@@ -122,9 +133,14 @@ class TimesheetPunch extends Component
         if ($employee === null) {
             $this->today = null;
             $this->rows = [];
+            $this->faceEnabled = false;
+            $this->faceEnrolled = false;
 
             return;
         }
+
+        $this->faceEnabled = app(FaceRecognitionManager::class)->isEnabled();
+        $this->faceEnrolled = (bool) $employee->faceProfile()->where('status', 'approved')->exists();
 
         $recorder = app(TimesheetLogRecorder::class);
         $period = app(AttendancePeriod::class);

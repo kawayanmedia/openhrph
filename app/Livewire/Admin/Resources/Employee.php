@@ -5,6 +5,7 @@ namespace App\Livewire\Admin\Resources;
 use App\Livewire\Admin\Actions\AssignEmployeeSchedule;
 use App\Livewire\Admin\Actions\ExportCsv;
 use App\Livewire\Admin\Actions\ImportData;
+use App\Livewire\Admin\Actions\ManageFaceEnrollment;
 use App\Livewire\Admin\Actions\PrivateSector\InitiateSeparation;
 use App\Livewire\Admin\Actions\PrivateSector\StartEmployment;
 use App\Livewire\Admin\Fields\BelongsTo;
@@ -50,9 +51,36 @@ class Employee extends Resource
         'middle_name',
     ];
 
-    public static array $with = ['office', 'department'];
+    public static array $with = ['office', 'department', 'faceProfile'];
 
     public static string $group = 'Admin';
+
+    public static function afterCreate(Request $request, Model $model): void
+    {
+        $model->schedule_id = Schedule::where('is_default', true)->first()?->id;
+        $model->save();
+
+        if ($request->login_email != null) {
+            $user = User::firstOrNew(['employee_id' => $model->id]);
+            $user->first_name = $model->first_name;
+            $user->last_name = $model->last_name;
+            $user->email = $request->login_email;
+            $user->password = bcrypt($request->login_password);
+            $user->save();
+        }
+    }
+
+    public static function afterUpdate(Request $request, Model $model): void
+    {
+        if ($request->login_email != null) {
+            $user = User::firstOrNew(['employee_id' => $model->id]);
+            $user->first_name = $model->first_name;
+            $user->last_name = $model->last_name;
+            $user->email = $request->login_email;
+            $user->password = bcrypt($request->login_password);
+            $user->save();
+        }
+    }
 
     public function title(): string
     {
@@ -60,13 +88,16 @@ class Employee extends Resource
             return '';
         }
 
-        return $this->resource->last_name.', '.$this->resource->first_name;
+        return $this->resource->last_name . ', ' . $this->resource->first_name;
     }
 
     public function fields(Request $request): array
     {
         return array_merge([
             ID::make()->sortable(),
+
+            Text::make('Face ID', fn () => $this->resource?->faceProfile?->statusLabel() ?? 'Not enrolled')
+                ->onlyOnDetail(),
 
             Text::make('Employee Number')
                 ->rules(
@@ -80,7 +111,7 @@ class Employee extends Resource
                 ->sortable(),
 
             Text::make('Full Name', function () {
-                return $this->last_name.', '.$this->first_name;
+                return $this->last_name . ', ' . $this->first_name;
             })->sortable(),
 
             Text::make('Last Name')
@@ -212,6 +243,53 @@ class Employee extends Resource
             HasMany::make('Certificates', 'Certificates')->nullable()->readonly(),
             HasMany::make('Trainings', 'Trainings')->nullable()->readonly(),
         ]);
+    }
+
+    public function detailFields(Request $request): array
+    {
+        return array_values(array_filter(parent::detailFields($request), function (Field $field) {
+            if ($field->attribute === 'is_monday_friday') {
+                return (bool) $this->resource?->is_monday_friday;
+            }
+
+            if ($field->attribute === 'is_minimum_wage') {
+                return (bool) $this->resource?->is_minimum_wage;
+            }
+
+            return true;
+        }));
+    }
+
+    public function cards(Request $request): array
+    {
+        // NovaBackButton is not applicable to the Livewire admin engine.
+        return [];
+    }
+
+    public function filters(Request $request): array
+    {
+        return [
+            new EmploymentStatus,
+            new OfficeFilter,
+            new EmployeeReadiness,
+        ];
+    }
+
+    public function lenses(Request $request): array
+    {
+        return [];
+    }
+
+    public function actions(Request $request): array
+    {
+        return [
+            (new AssignEmployeeSchedule($this->resource))->onlyOnDetail(),
+            (new ManageFaceEnrollment($this->resource))->onlyOnDetail(),
+            (new StartEmployment)->onlyOnTableRow(),
+            (new InitiateSeparation)->onlyOnTableRow(),
+            (new ImportData)->onlyOnIndexToolbar(),
+            ExportCsv::make()->onlyOnIndex(),
+        ];
     }
 
     protected function earningData(): array
@@ -393,78 +471,5 @@ class Employee extends Resource
                     unset($model->{$attribute});
                 }),
         ];
-    }
-
-    public function detailFields(Request $request): array
-    {
-        return array_values(array_filter(parent::detailFields($request), function (Field $field) {
-            if ($field->attribute === 'is_monday_friday') {
-                return (bool) $this->resource?->is_monday_friday;
-            }
-
-            if ($field->attribute === 'is_minimum_wage') {
-                return (bool) $this->resource?->is_minimum_wage;
-            }
-
-            return true;
-        }));
-    }
-
-    public function cards(Request $request): array
-    {
-        // NovaBackButton is not applicable to the Livewire admin engine.
-        return [];
-    }
-
-    public function filters(Request $request): array
-    {
-        return [
-            new EmploymentStatus,
-            new OfficeFilter,
-            new EmployeeReadiness,
-        ];
-    }
-
-    public function lenses(Request $request): array
-    {
-        return [];
-    }
-
-    public function actions(Request $request): array
-    {
-        return [
-            (new AssignEmployeeSchedule($this->resource))->onlyOnDetail(),
-            (new StartEmployment)->onlyOnTableRow(),
-            (new InitiateSeparation)->onlyOnTableRow(),
-            (new ImportData)->onlyOnIndexToolbar(),
-            ExportCsv::make()->onlyOnIndex(),
-        ];
-    }
-
-    public static function afterCreate(Request $request, Model $model): void
-    {
-        $model->schedule_id = Schedule::where('is_default', true)->first()?->id;
-        $model->save();
-
-        if ($request->login_email != null) {
-            $user = User::firstOrNew(['employee_id' => $model->id]);
-            $user->first_name = $model->first_name;
-            $user->last_name = $model->last_name;
-            $user->email = $request->login_email;
-            $user->password = bcrypt($request->login_password);
-            $user->save();
-        }
-    }
-
-    public static function afterUpdate(Request $request, Model $model): void
-    {
-        if ($request->login_email != null) {
-            $user = User::firstOrNew(['employee_id' => $model->id]);
-            $user->first_name = $model->first_name;
-            $user->last_name = $model->last_name;
-            $user->email = $request->login_email;
-            $user->password = bcrypt($request->login_password);
-            $user->save();
-        }
     }
 }

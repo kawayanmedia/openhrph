@@ -31,6 +31,7 @@ use App\Observers\PayrollObserver;
 use App\Observers\TimesheetRequestObserver;
 use App\Sectors\SectorManager;
 use App\Services\Documents\Listeners\RecordDocumentVersion;
+use App\Services\FaceRecognition\FaceRecognitionManager;
 use App\Services\Payroll\Engine\EngineManager;
 use App\Services\Payroll\Engine\GoPayrollEngine;
 use App\Services\Workflow\Listeners\SendWorkflowDecisionNotification;
@@ -69,6 +70,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(SectorManager::class);
         $this->app->scoped(ModuleFlags::class);
         $this->app->scoped(ModuleAccess::class);
+        $this->app->scoped(FaceRecognitionManager::class);
 
         $this->app->bind(WorkbookDefinition::class, OpenHrWorkbook::class);
 
@@ -89,7 +91,7 @@ class AppServiceProvider extends ServiceProvider
         // Factories live flat in database/factories, so nested model namespaces
         // (App\Jurisdictions\Philippines\Government\Models\*, App\Services\...) resolve by class basename.
         FactoryNameResolver::guessFactoryNamesUsing(
-            fn (string $modelName): string => 'Database\\Factories\\'.class_basename($modelName).'Factory'
+            fn (string $modelName): string => 'Database\\Factories\\' . class_basename($modelName) . 'Factory'
         );
 
         // if ($this->app->environment('production') || $this->app->environment('staging')) {

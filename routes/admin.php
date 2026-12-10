@@ -2,17 +2,23 @@
 
 use App\Http\Controllers\Admin\BankFileDownloadController;
 use App\Http\Controllers\Admin\DocumentDownloadController;
+use App\Http\Controllers\Admin\EmployeeFaceController;
 use App\Http\Controllers\Admin\EmployeeFileController;
 use App\Http\Controllers\Admin\EmployeeMasterFileController;
+use App\Http\Controllers\Admin\FaceKioskScanController;
 use App\Http\Controllers\Admin\ImportTemplateController;
 use App\Http\Controllers\Admin\PasswordResetController;
 use App\Http\Controllers\Admin\RemittanceDownloadController;
+use App\Http\Controllers\Face\ChallengeController as FaceChallengeController;
 use App\Jurisdictions\Philippines\Government\Http\GovernmentDocumentController;
 use App\Livewire\Admin\AdminDetail;
 use App\Livewire\Admin\AdminForm;
 use App\Livewire\Admin\AdminIndex;
 use App\Livewire\Admin\Approvals\Inbox as ApprovalsInbox;
 use App\Livewire\Admin\Assistant\Chat as AssistantChat;
+use App\Livewire\Admin\Attendance\EmployeeFace;
+use App\Livewire\Admin\Attendance\FaceEnrollmentQueue;
+use App\Livewire\Admin\Attendance\FaceKiosk;
 use App\Livewire\Admin\Auth\Login;
 use App\Livewire\Admin\Dashboards\Main;
 use App\Livewire\Admin\DocumentRequests;
@@ -24,6 +30,7 @@ use App\Livewire\Admin\Payroll\PayrollRun;
 use App\Livewire\Admin\Reports\EmployeeMasterFile as EmployeeMasterFileReport;
 use App\Livewire\Admin\Reports\Remittances as RemittancesReport;
 use App\Livewire\Admin\Reports\WorkforceAnalytics as WorkforceAnalyticsReport;
+use App\Livewire\Admin\Settings\FaceRecognition as FaceRecognitionSettings;
 use App\Livewire\Admin\Settings\Settings;
 use App\Livewire\Admin\Setup\Modules as SetupModules;
 use App\Livewire\Admin\Setup\NavigationPreferences;
@@ -47,10 +54,10 @@ Route::middleware(['web', 'guest:web'])
 
 // Laravel's ResetPassword notification looks for the canonical route name.
 Route::middleware(['web', 'guest:web'])
-    ->get($prefix.'/password/reset/{token}', [PasswordResetController::class, 'resetForm'])
+    ->get($prefix . '/password/reset/{token}', [PasswordResetController::class, 'resetForm'])
     ->name('password.reset');
 
-Route::middleware(['web', 'auth:web,nova', 'can:'.config('admin.gate'), 'demo.verified'])
+Route::middleware(['web', 'auth:web,nova', 'can:' . config('admin.gate'), 'demo.verified'])
     ->prefix($prefix)
     ->name('admin.')
     ->group(function () {
@@ -92,6 +99,28 @@ Route::middleware(['web', 'auth:web,nova', 'can:'.config('admin.gate'), 'demo.ve
         Route::get('employees/{employee}/201', [EmployeeFileController::class, 'show'])
             ->name('employees.file');
 
+        Route::get('attendance/face-kiosk', FaceKiosk::class)->name('face-kiosk');
+        Route::post('attendance/face-kiosk/challenge', [FaceChallengeController::class, 'admin'])
+            ->middleware('throttle:' . config('face-recognition.throttle.challenge'))
+            ->name('face-kiosk.challenge');
+        Route::post('attendance/face-kiosk/scan', FaceKioskScanController::class)
+            ->middleware('throttle:' . config('face-recognition.throttle.scan'))
+            ->name('face-kiosk.scan');
+
+        Route::get('attendance/face-enrollments', FaceEnrollmentQueue::class)->name('face-enrollments');
+        Route::get('attendance/face-enrollments/{profile}/photo', [EmployeeFaceController::class, 'photo'])
+            ->name('face-enrollments.photo');
+
+        Route::get('employees/{employee}/face', EmployeeFace::class)->name('employee.face');
+        Route::post('employees/{employee}/face/challenge', [FaceChallengeController::class, 'employee'])
+            ->middleware('throttle:' . config('face-recognition.throttle.challenge'))
+            ->name('employee.face.challenge');
+        Route::post('employees/{employee}/face', [EmployeeFaceController::class, 'store'])
+            ->middleware('throttle:' . config('face-recognition.throttle.scan'))
+            ->name('employee.face.enroll');
+        Route::delete('employees/{employee}/face', [EmployeeFaceController::class, 'destroy'])
+            ->name('employee.face.remove');
+
         Route::get('documents/pds/{employee}', [GovernmentDocumentController::class, 'pds'])
             ->name('documents.pds');
         Route::get('documents/service-record/{employee}', [GovernmentDocumentController::class, 'serviceRecord'])
@@ -118,6 +147,7 @@ Route::middleware(['web', 'auth:web,nova', 'can:'.config('admin.gate'), 'demo.ve
         Route::get('payroll/{payroll}/bank-file/download', [BankFileDownloadController::class, 'download'])->name('payroll.bank-file.download');
         Route::get('payroll/{payroll}/bank-file', PayrollBankFile::class)->name('payroll.bank-file');
 
+        Route::get('settings/face-recognition', FaceRecognitionSettings::class)->name('settings.face');
         Route::get('settings/{page}', Settings::class)->name('settings')->where('page', 'general|attendance|payroll|statutory|sector|leave|features');
 
         Route::get('setup/modules', SetupModules::class)->name('setup.modules');

@@ -1,7 +1,10 @@
 <?php
 
+use App\Http\Controllers\Face\ChallengeController as FaceChallengeController;
 use App\Http\Controllers\Portal\CertificateDownloadController;
 use App\Http\Controllers\Portal\DocumentDownloadController;
+use App\Http\Controllers\Portal\FaceEnrollmentController;
+use App\Http\Controllers\Portal\FacePunchController;
 use App\Http\Controllers\Portal\PayslipDownloadController;
 use App\Http\Controllers\Portal\PushSubscriptionController;
 use App\Livewire\Portal\Attendance\AttendanceCreate;
@@ -10,6 +13,7 @@ use App\Livewire\Portal\Attendance\AttendanceReport;
 use App\Livewire\Portal\Certificates;
 use App\Livewire\Portal\Dashboard;
 use App\Livewire\Portal\Documents;
+use App\Livewire\Portal\FaceEnrollment;
 use App\Livewire\Portal\Leaves\ApplicantCreate;
 use App\Livewire\Portal\Leaves\JobIndex;
 use App\Livewire\Portal\Leaves\JobSuccess;
@@ -58,6 +62,17 @@ Route::middleware('auth:portal')->prefix('portal')->group(function () {
     Route::get('attendance/create', AttendanceCreate::class)->name('portal.attendance.create');
 
     Route::get('timesheet', TimesheetPunch::class)->name('portal.timesheet');
+
+    Route::get('face', FaceEnrollment::class)->name('portal.face');
+    Route::post('face/challenge', [FaceChallengeController::class, 'portal'])
+        ->middleware('throttle:' . config('face-recognition.throttle.challenge'))
+        ->name('portal.face.challenge');
+    Route::post('face/enrollment', FaceEnrollmentController::class)
+        ->middleware('throttle:' . config('face-recognition.throttle.scan'))
+        ->name('portal.face.enroll');
+    Route::post('timesheet/face-punch', FacePunchController::class)
+        ->middleware('throttle:' . config('face-recognition.throttle.scan'))
+        ->name('portal.timesheet.face-punch');
 
     Route::get('schedules', ScheduleIndex::class)->name('portal.schedules');
     Route::get('schedules/create', ScheduleCreate::class)->name('portal.schedules.create');

@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Route;
 
 // The public payroll calculators now live on the marketing website, so the
 // bare domain sends visitors to the admin workspace.
-Route::redirect('/', '/'.trim(config('admin.path'), '/'));
+Route::redirect('/', '/' . trim(config('admin.path'), '/'));
 
 // First-run onboarding for the standalone NativePHP desktop build. The
 // middleware keeps this route out of every web deployment.
@@ -19,13 +19,13 @@ Route::get('setup', DesktopSetup::class)
     ->middleware(EnsureDesktopMode::class)
     ->name('desktop.setup');
 
-Route::get('/test-error-bugs', function () {
+Route::get('test-error-bugs', function () {
     abort_unless(app()->isLocal(), 404);
 
     Bugsnag::notifyException(new RuntimeException('Test error'));
 });
 
-Route::get('/test-error-503', function () {
+Route::get('test-error-503', function () {
     abort_unless(app()->isLocal(), 404);
 
     abort(503);
@@ -34,11 +34,9 @@ Route::get('/test-error-503', function () {
 //     return view('landing');
 // });
 
-require 'face.php';
-
 // Printable DTR, drawn by kawayanmedia/dtr-pdf. It lives inside the admin
 // panel so the usual admin authentication and gate apply.
-Route::middleware(['web', 'auth:web,nova', 'can:'.config('admin.gate')])
+Route::middleware(['web', 'auth:web,nova', 'can:' . config('admin.gate')])
     ->prefix(trim(config('admin.path'), '/'))
     ->get('documents/dtr', [TimesheetController::class, 'show'])
     ->name('timesheet.print');

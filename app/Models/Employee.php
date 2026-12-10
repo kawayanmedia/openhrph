@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
@@ -102,6 +103,16 @@ class Employee extends Model implements HasMedia
         'date_resigned' => 'date',
     ];
 
+    public static function employeeList()
+    {
+        $employees = [];
+        foreach (static::lazy() as $employee) {
+            $employees[$employee->id] = $employee->fullname;
+        }
+
+        return $employees;
+    }
+
     /**
      * The "booted" method of the model.
      *
@@ -121,6 +132,11 @@ class Employee extends Model implements HasMedia
     public function identifiers(): HasMany
     {
         return $this->hasMany(EmployeeIdentifier::class);
+    }
+
+    public function faceProfile(): HasOne
+    {
+        return $this->hasOne(EmployeeFaceProfile::class);
     }
 
     public function registerMediaConversions(?Media $media = null): void
@@ -308,18 +324,6 @@ class Employee extends Model implements HasMedia
         return $this->compensationsOfGroup(Compensation::GROUP_COMMISSION);
     }
 
-    private function compensationsOfGroup(string $group)
-    {
-        $relation = $this->hasMany(EmployeeCompensation::class);
-
-        $relation->whereHas(
-            'compensation',
-            fn ($query) => $query->where('group', $group),
-        );
-
-        return $relation;
-    }
-
     public function deductions()
     {
         return $this->hasMany(EmployeeDeduction::class);
@@ -496,14 +500,14 @@ class Employee extends Model implements HasMedia
 
     public function getImageAttribute()
     {
-        return request()->root().'/avatar.png';
+        return request()->root() . '/avatar.png';
     }
 
     public function getFullnameAttribute()
     {
-        return $this->last_name.', '.$this->first_name;
+        return $this->last_name . ', ' . $this->first_name;
 
-        return $this->first_name.' '.$this->last_name;
+        return $this->first_name . ' ' . $this->last_name;
     }
 
     public function getOfficeNameAttribute()
@@ -521,13 +525,15 @@ class Employee extends Model implements HasMedia
         return true;
     }
 
-    public static function employeeList()
+    private function compensationsOfGroup(string $group)
     {
-        $employees = [];
-        foreach (static::lazy() as $employee) {
-            $employees[$employee->id] = $employee->fullname;
-        }
+        $relation = $this->hasMany(EmployeeCompensation::class);
 
-        return $employees;
+        $relation->whereHas(
+            'compensation',
+            fn ($query) => $query->where('group', $group),
+        );
+
+        return $relation;
     }
 }

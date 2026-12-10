@@ -26,6 +26,7 @@
     $recordLinks = [
         ['label' => 'My Profile', 'route' => 'portal.profile', 'active' => ['portal.profile']],
         ['label' => 'My Requirements', 'route' => 'portal.requirements', 'active' => ['portal.requirements']],
+        ['label' => 'My Face ID', 'route' => 'portal.face', 'active' => ['portal.face']],
         ['label' => 'My Certificates', 'route' => 'portal.certificates', 'active' => ['portal.certificates', 'portal.certificates.download']],
         ['label' => 'Documents', 'route' => 'portal.documents', 'active' => ['portal.documents', 'portal.documents.download']],
     ];
@@ -93,7 +94,7 @@
 
             <div class="relative" @keydown.escape.window="recordsOpen = false">
                 <button type="button" @click="recordsOpen = ! recordsOpen"
-                        class="{{ $linkClass(request()->routeIs('portal.profile', 'portal.requirements', 'portal.certificates*', 'portal.documents*')) }} inline-flex items-center gap-1.5">
+                        class="{{ $linkClass(request()->routeIs('portal.profile', 'portal.requirements', 'portal.face', 'portal.certificates*', 'portal.documents*')) }} inline-flex items-center gap-1.5">
                     My Records
                     <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" /></svg>
                 </button>
