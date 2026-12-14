@@ -2,6 +2,8 @@
 description: "Narrated walkthroughs of core OpenHR PH workflows for private-sector organizations."
 ---
 
+import TutorialVideo from '@site/src/components/TutorialVideo';
+
 # Video tutorials
 
 These narrated walkthroughs use synthetic E2E records. They demonstrate the current OpenHR PH
