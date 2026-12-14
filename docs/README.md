@@ -80,6 +80,10 @@ For developers, integrators, and system administrators.
 | [Philippine payroll compliance audit — 2026 update](payroll-audit/2026-11-payroll-compliance-audit.md) | 2026 statutory basis, end-to-end payroll procedure, advisory checklist, and open findings F-25–F-37 |
 | [Official sources used by the audit](payroll-audit/2026-11-payroll-compliance-audit.md#official-sources-used) | Statutory circulars and references behind the payroll rules |
 
+## Product strategy and roadmap
+
+Strategic direction and proposed future capabilities: [Product strategy index](product-strategy/README.md), including the [2027 HR technology vision](product-strategy/HR-TECHNOLOGY-VISION-2027.md), [AI for HR roadmap](product-strategy/AI-HR-ROADMAP.md), [HR analytics roadmap](product-strategy/HR-ANALYTICS-ROADMAP.md), [AI governance framework](product-strategy/AI-GOVERNANCE-FRAMEWORK.md), and [open ecosystem strategy](product-strategy/OPENHR-ECOSYSTEM-STRATEGY.md).
+
 ## A note on terms
 
 - **Company / tenant** — one organisation using the installation. Data is separated by `company_id`.
