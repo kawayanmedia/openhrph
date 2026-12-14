@@ -78,6 +78,7 @@ Shared menus such as **HR**, **Documents**, **Workflow**, **Workforce**, **Perfo
 
 ## Related documentation
 
+- [Video tutorials](video-tutorials.md)
 - [HR, workforce and talent overview](../shared/hr-and-workforce.md)
 - [Government-sector HR](../government/government-hr.md)
 - [Employees](../shared/employees.md)

@@ -12,6 +12,7 @@ const sidebars: SidebarsConfig = {
       collapsed: false,
       items: [
         'shared/end-to-end-walkthrough',
+        'video-tutorials',
         'shared/getting-started',
         'shared/data-import',
       ],
