@@ -31,6 +31,17 @@ shared modules: employees, organization and positions, documents and workflow, a
 payroll, reports and payslips, analytics, performance, learning, retirement, compliance, self-service, and
 settings.
 
+## Product planning and future development
+
+The following documents describe the proposed roadmap for completing both Philippine private-sector HRIS and government-sector HRMIS capabilities. They are planning specifications; each proposed gap must be checked against the existing implementation before development.
+
+| Document | What it covers |
+| --- | --- |
+| [Future development roadmap](product/OPENHR-PH-ROADMAP.md) | Phased priorities, release milestones and definition of done |
+| [HR feature matrix](product/HR-FEATURE-MATRIX.md) | Shared, Private and Government feature scope and priority |
+| [HR business processes](processes/HR-BUSINESS-PROCESSES.md) | End-to-end shared, private and government HR workflows |
+| [HR system architecture](architecture/HR-SYSTEM-ARCHITECTURE.md) | Domain boundaries, data model guidance, payroll integration, security and testing |
+
 ## I build, extend, or operate OpenHR PH
 
 For developers, integrators, and system administrators.
