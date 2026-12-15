@@ -39,6 +39,24 @@ func TestResolveMinimumWageRequiresExplicitApplicableWageOrder(t *testing.T) {
 			want: money.Centavos(55000),
 		},
 		{
+			name:     "exact industry row takes precedence over a later general row",
+			employee: model.Employee{Region: "CALABARZON", Industry: "NON-AGRICULTURE"},
+			wages: []model.MinimumWage{
+				validWage,
+				{Region: "CALABARZON", Industry: "GENERAL", WageOrder: "IVA-24", Amount: money.Centavos(65000), EffectiveFrom: "2026-11-01"},
+			},
+			want: money.Centavos(60000),
+		},
+		{
+			name:     "conflicting rates for the same applicable date are rejected",
+			employee: model.Employee{Region: "CALABARZON", Industry: "NON-AGRICULTURE"},
+			wages: []model.MinimumWage{
+				validWage,
+				{Region: "CALABARZON", Industry: "NON-AGRICULTURE", WageOrder: "IVA-24", Amount: money.Centavos(65000), EffectiveFrom: "2026-10-26"},
+			},
+			wantErr: true,
+		},
+		{
 			name:     "missing region does not use configured NCR default",
 			employee: model.Employee{Industry: "NON-AGRICULTURE"},
 			wages:    []model.MinimumWage{validWage},
