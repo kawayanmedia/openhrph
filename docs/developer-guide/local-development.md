@@ -6,7 +6,7 @@ This guide gets a working OpenHR PH environment on your machine.
 
 | Tool | Version | Notes |
 | --- | --- | --- |
-| PHP | 8.3 or newer | 8.4 is also supported; enable `bcmath`, `gd`, `intl`, `mbstring`, `pdo_mysql`, `zip` |
+| PHP | 8.5 or newer | Required; enable `bcmath`, `gd`, `intl`, `mbstring`, `pdo_mysql`, `zip` |
 | Composer | 2.x | |
 | Node.js | 22.x | Vite 8 needs a modern Node release |
 | npm | 10.x or newer | |
@@ -20,7 +20,7 @@ Optional: Redis for cache/queues, Laravel Reverb for WebSockets, and Playwright 
 
 ```bash
 git clone https://github.com/kawayanmedia/openhrph.git
-cd hris
+cd openhrph
 
 composer install
 cp .env.example .env
