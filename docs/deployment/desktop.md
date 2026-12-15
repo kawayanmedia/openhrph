@@ -34,7 +34,7 @@ EXIF rotation is skipped when generating employee thumbnails.
 
 | Tool | Version |
 | --- | --- |
-| PHP | 8.3 or newer with `zip`, `gd`, `exif`, `intl`, `bcmath`, `pdo_sqlite` |
+| PHP | 8.5 or newer with `zip`, `gd`, `exif`, `intl`, `bcmath`, `pdo_sqlite` |
 | Composer | 2.x |
 | Node.js | 22 or newer |
 | OS | macOS 12+, Windows 10+, or a current Linux distribution |

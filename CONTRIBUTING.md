@@ -13,7 +13,7 @@ Thank you for helping improve the project. This guide covers the local workflow,
 
 ```bash
 git clone https://github.com/kawayanmedia/openhrph.git
-cd hris
+cd openhrph
 
 composer install
 cp .env.example .env

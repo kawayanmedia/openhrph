@@ -11,7 +11,7 @@ OpenHR PH is a Laravel 13 application with a first-party Livewire admin, a separ
 - A queue worker and the Laravel scheduler in production
 - Optional Redis for cache/queues and Laravel Reverb for WebSockets
 
-Laravel 13 requires PHP 8.3+; this application requires PHP 8.5+.
+Laravel 13 itself supports PHP 8.3+, but OpenHR PH requires PHP 8.5+ as declared in `composer.json`.
 
 The optional [desktop build](../deployment/desktop.md) runs the same application inside Electron with a bundled PHP
 runtime. There NativePHP forces SQLite, so the desktop profile (`App\Providers\DesktopServiceProvider`) selects the PHP
