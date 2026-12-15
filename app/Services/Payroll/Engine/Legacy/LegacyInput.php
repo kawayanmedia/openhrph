@@ -1497,6 +1497,7 @@ final class LegacyInput
 
         $best = 0;
         $bestFrom = '';
+        $bestScore = -1;
 
         foreach ($config->minimumWages as $wage) {
             $wageRegion = $wage->region |> trim(...) |> strtoupper(...);
@@ -1513,10 +1514,23 @@ final class LegacyInput
                 continue;
             }
 
-            if ($wage->effectiveFrom > $bestFrom
-                || ($wage->effectiveFrom === $bestFrom && $wage->amount > $best)) {
+            $score = $wageIndustry === $industry ? 2 : 1;
+
+            if ($score > $bestScore
+                || ($score === $bestScore && $wage->effectiveFrom > $bestFrom)) {
                 $best = $wage->amount;
                 $bestFrom = $wage->effectiveFrom;
+                $bestScore = $score;
+
+                continue;
+            }
+
+            if ($score === $bestScore
+                && $wage->effectiveFrom === $bestFrom
+                && $wage->amount !== $best) {
+                throw new PayrollEngineException(
+                    "multiple conflicting minimum-wage rates match region {$region} and industry {$industry} on {$wage->effectiveFrom}; verify locality coverage in the statutory wage-order import",
+                );
             }
         }
 
