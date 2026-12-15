@@ -2165,6 +2165,7 @@ func resolveMinimumWage(cfg model.Config, employee model.Employee) (money.Centav
 
 	best := money.Zero
 	bestFrom := ""
+	bestScore := -1
 
 	for _, wage := range cfg.MinimumWages {
 		wageRegion := strings.ToUpper(strings.TrimSpace(wage.Region))
@@ -2181,9 +2182,25 @@ func resolveMinimumWage(cfg model.Config, employee model.Employee) (money.Centav
 			continue
 		}
 
-		if wage.EffectiveFrom > bestFrom || (wage.EffectiveFrom == bestFrom && wage.Amount > best) {
+		score := 1
+		if wageIndustry == industry {
+			score = 2
+		}
+
+		if score > bestScore || (score == bestScore && wage.EffectiveFrom > bestFrom) {
 			best = wage.Amount
 			bestFrom = wage.EffectiveFrom
+			bestScore = score
+			continue
+		}
+
+		if score == bestScore && wage.EffectiveFrom == bestFrom && wage.Amount != best {
+			return 0, fmt.Errorf(
+				"multiple conflicting minimum-wage rates match region %q and industry %q on %s; verify locality coverage in the statutory wage-order import",
+				region,
+				industry,
+				wage.EffectiveFrom,
+			)
 		}
 	}
 
