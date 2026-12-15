@@ -18,7 +18,7 @@ If you use a non-default PHP binary, put it on `PATH` or call it explicitly.
 
 ## Composer or package installation fails
 
-- Confirm PHP meets `composer.json` (`^8.3`).
+- Confirm PHP meets `composer.json` (`^8.5`).
 - Run `composer install --no-interaction -vvv` for a detailed error.
 - Do not commit `auth.json`.
 - If the vendor directory is stale, remove `vendor/` and `composer.lock` only when you intentionally want to resolve fresh versions; normally keep the lock file.
