@@ -1,8 +1,8 @@
 # OpenHR PH
 
-An open-source Human Resource Information System and Philippine payroll platform for growing organisations. It brings employee records, attendance, leave and overtime requests, payroll processing, statutory contributions, payslips, and reporting into one workspace..
+An open-source Human Resource Information System and Philippine payroll platform for growing organisations. It brings employee records, attendance, leave and overtime requests, payroll processing, statutory contributions, payslips, and reporting into one workspace.
 
-> **Status:** the project is being prepared for public release. Please read [SECURITY.md](SECURITY.md) before deploying it or sharing a fork.
+> **Status:** OpenHR PH is a public open-source project. Contributions are welcome. Before deploying it or sharing a fork, read [SECURITY.md](SECURITY.md) and review the [open-source release checklist](docs/security/open-source-checklist.md).
 
 > **Try it:** the hosted demo is at <https://openhrph.laravel.cloud>. Create an account,
 > confirm the email we send you, and your own sample workspace opens with demo employees and payroll.
@@ -53,7 +53,7 @@ An open-source Human Resource Information System and Philippine payroll platform
 
 ```bash
 git clone https://github.com/kawayanmedia/openhrph.git
-cd hris
+cd openhrph
 
 composer install
 cp .env.example .env
