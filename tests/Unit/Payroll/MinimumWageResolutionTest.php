@@ -54,6 +54,64 @@ it('allows an explicitly general wage-order row only within the same region', fu
         ->toBe(55_000);
 });
 
+it('prefers an exact industry row over a later general row', function (): void {
+    $employee = new Employee(
+        id: 16,
+        region: 'CALABARZON',
+        industry: 'NON-AGRICULTURE',
+    );
+
+    $specific = new MinimumWage(
+        region: 'CALABARZON',
+        industry: 'NON-AGRICULTURE',
+        wageOrder: 'IVA-23',
+        amount: 60_000,
+        effectiveFrom: '2026-10-26',
+    );
+
+    $general = new MinimumWage(
+        region: 'CALABARZON',
+        industry: 'GENERAL',
+        wageOrder: 'IVA-24',
+        amount: 65_000,
+        effectiveFrom: '2026-11-01',
+    );
+
+    expect(LegacyInput::resolveMinimumWage(
+        minimumWageResolutionConfig([$specific, $general]),
+        $employee,
+    ))->toBe(60_000);
+});
+
+it('rejects conflicting applicable rates instead of selecting the higher amount', function (): void {
+    $employee = new Employee(
+        id: 17,
+        region: 'CALABARZON',
+        industry: 'NON-AGRICULTURE',
+    );
+
+    $first = new MinimumWage(
+        region: 'CALABARZON',
+        industry: 'NON-AGRICULTURE',
+        wageOrder: 'IVA-23',
+        amount: 60_000,
+        effectiveFrom: '2026-10-26',
+    );
+
+    $second = new MinimumWage(
+        region: 'CALABARZON',
+        industry: 'NON-AGRICULTURE',
+        wageOrder: 'IVA-24',
+        amount: 65_000,
+        effectiveFrom: '2026-10-26',
+    );
+
+    expect(fn () => LegacyInput::resolveMinimumWage(
+        minimumWageResolutionConfig([$first, $second]),
+        $employee,
+    ))->toThrow(PayrollEngineException::class, 'multiple conflicting minimum-wage rates');
+});
+
 it('rejects a missing employee region instead of using the configured default', function (): void {
     $employee = new Employee(id: 12, industry: 'NON-AGRICULTURE');
 
