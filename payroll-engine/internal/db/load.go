@@ -390,8 +390,6 @@ func loadConfig(ctx context.Context, db *sql.DB, run Run) (model.Config, error) 
 
 		cfg.MinimumWage = loadMinimumWage(ctx, db, run)
 		cfg.MinimumWages = loadMinimumWages(ctx, db, run)
-		cfg.DefaultRegion = "NCR"
-		cfg.DefaultIndustry = "NON-AGRICULTURE"
 		cfg.DeMinimis = loadDeMinimis(ctx, db, run)
 		cfg.TaxBrackets = ensureTaxBrackets(cfg.TaxBrackets, cfg.Frequency)
 	} else {
@@ -821,10 +819,12 @@ func loadEmployees(ctx context.Context, db *sql.DB, run Run, cfg model.Config) (
 		}
 
 		if employee.IsMinimumWage {
-			employee.MinimumWage = resolveMinimumWage(cfg, employee)
-			if employee.MinimumWage == 0 {
-				employee.MinimumWage = cfg.MinimumWage
+			minimumWage, err := resolveMinimumWage(cfg, employee)
+			if err != nil {
+				return nil, fmt.Errorf("employee %s (ID %d): %w", employee.Number, employee.ID, err)
 			}
+
+			employee.MinimumWage = minimumWage
 		}
 
 		index[employee.ID] = len(employees)
@@ -2151,51 +2151,51 @@ func loadMinimumWages(ctx context.Context, db *sql.DB, run Run) []model.MinimumW
 	return wages
 }
 
-func resolveMinimumWage(cfg model.Config, employee model.Employee) money.Centavos {
+func resolveMinimumWage(cfg model.Config, employee model.Employee) (money.Centavos, error) {
 	region := strings.ToUpper(strings.TrimSpace(employee.Region))
 	industry := strings.ToUpper(strings.TrimSpace(employee.Industry))
 
 	if region == "" {
-		region = strings.ToUpper(strings.TrimSpace(cfg.DefaultRegion))
+		return 0, fmt.Errorf("minimum-wage employee has no region; set the employee or office region")
 	}
 
 	if industry == "" {
-		industry = strings.ToUpper(strings.TrimSpace(cfg.DefaultIndustry))
+		return 0, fmt.Errorf("minimum-wage employee has no industry; set the employee or office industry")
 	}
 
 	best := money.Zero
-	bestScore := -1
 	bestFrom := ""
 
 	for _, wage := range cfg.MinimumWages {
 		wageRegion := strings.ToUpper(strings.TrimSpace(wage.Region))
 		wageIndustry := strings.ToUpper(strings.TrimSpace(wage.Industry))
 
-		score := -1
-
-		switch {
-		case wageRegion == region && wageIndustry == industry:
-			score = 4
-		case wageRegion == region && (wageIndustry == "" || wageIndustry == "GENERAL"):
-			score = 3
-		case wageRegion == region:
-			score = 2
-		case wageRegion == "" || wageIndustry == "GENERAL":
-			score = 1
-		}
-
-		if score < 0 {
+		// A minimum-wage rate is usable only when its regional wage order,
+		// industry coverage and effectivity can be identified. Never treat a
+		// blank region/industry or another industry's row as a wildcard.
+		if wageRegion != region || (wageIndustry != industry && wageIndustry != "GENERAL") {
 			continue
 		}
 
-		if score > bestScore || (score == bestScore && (wage.EffectiveFrom > bestFrom || (wage.EffectiveFrom == bestFrom && wage.Amount > best))) {
+		if strings.TrimSpace(wage.WageOrder) == "" || strings.TrimSpace(wage.EffectiveFrom) == "" || wage.Amount <= 0 {
+			continue
+		}
+
+		if wage.EffectiveFrom > bestFrom || (wage.EffectiveFrom == bestFrom && wage.Amount > best) {
 			best = wage.Amount
-			bestScore = score
 			bestFrom = wage.EffectiveFrom
 		}
 	}
 
-	return best
+	if best <= 0 {
+		return 0, fmt.Errorf(
+			"no effective minimum-wage order matches region %q and industry %q for this payroll date; verify the statutory wage-order import",
+			region,
+			industry,
+		)
+	}
+
+	return best, nil
 }
 
 func loadMinimumWage(ctx context.Context, db *sql.DB, run Run) money.Centavos {
