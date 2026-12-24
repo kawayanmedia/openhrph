@@ -44,5 +44,19 @@ it('does not allow a delegation from another tenant to authorize workflow task a
         'status' => WorkflowTask::STATUS_PENDING,
     ]);
 
-    expect(app(ApproverResolver::class)->canAct($task, $delegatee))->toBeFalse();
+    $resolver = app(ApproverResolver::class);
+
+    expect($resolver->canAct($task, $delegatee))->toBeFalse();
+
+    WorkflowDelegation::create([
+        'company_id' => $companyA->id,
+        'delegator_id' => $delegator->id,
+        'delegatee_id' => $delegatee->id,
+        'starts_at' => now()->subDay()->toDateString(),
+        'ends_at' => now()->addDay()->toDateString(),
+        'reason' => 'Synthetic same tenant delegation fixture',
+        'is_active' => true,
+    ]);
+
+    expect($resolver->canAct($task, $delegatee))->toBeTrue();
 });
