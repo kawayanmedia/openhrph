@@ -193,12 +193,17 @@ it('only lets the owner reopen an approved payroll', function () {
         'approved_by' => $this->user->id,
     ])->save();
 
-    Livewire::test(PayrollRun::class, ['payroll' => $this->payroll])
+    $component = Livewire::test(PayrollRun::class, ['payroll' => $this->payroll])
         ->set('reopenReason', 'Correcting a missed allowance')
         ->call('reopen');
 
+    $component->set('reopenReason', 'Correcting a missed allowance')
+        ->call('reopen')
+        ->assertSet('error', 'Only an approved or closed payroll can be reopened.');
+
     expect($this->payroll->refresh()->status)->toBe(Payroll::STATUS_PROCESSED)
-        ->and($this->payroll->reopen_reason)->toBe('Correcting a missed allowance');
+        ->and($this->payroll->reopen_reason)->toBe('Correcting a missed allowance')
+        ->and(DB::table('payroll_audit_events')->where('payroll_id', $this->payroll->id)->where('event', 'reopened')->count())->toBe(1);
 });
 
 it('requires a reason before reopening an approved payroll', function () {
@@ -313,4 +318,21 @@ it('allows only one worker to claim a queued payroll', function () {
 
     expect($engine->processCalls)->toBe(1)
         ->and($this->payroll->refresh()->status)->toBe(Payroll::STATUS_PROCESSED);
+});
+
+
+it('records only one approval when duplicate approval requests arrive', function () {
+    $this->payroll->forceFill([
+        'status' => Payroll::STATUS_PROCESSED,
+        'processed_at' => now(),
+    ])->save();
+
+    Livewire::test(PayrollRun::class, ['payroll' => $this->payroll])
+        ->call('review')
+        ->call('approve')
+        ->call('approve')
+        ->assertSet('error', 'Only a processed payroll can be approved.');
+
+    expect($this->payroll->refresh()->status)->toBe(Payroll::STATUS_APPROVED)
+        ->and(DB::table('payroll_audit_events')->where('payroll_id', $this->payroll->id)->where('event', 'approved')->count())->toBe(1);
 });
