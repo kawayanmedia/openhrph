@@ -253,3 +253,25 @@ it('scopes personnel actions to their tenant', function () {
         expect(PersonnelAction::query()->whereKey($action->id)->exists())->toBeTrue();
     });
 });
+
+
+it('rejects service operations on a foreign tenant personnel action', function () {
+    $action = $this->service->create(($this->promotionAttributes)(), $this->user);
+    $otherCompany = Company::factory()->create(['name' => 'Other City Government']);
+
+    expect(fn () => app(TenantContext::class)->run($otherCompany->id, fn () => $this->service->transition(
+        $action,
+        PersonnelAction::STATUS_SUBMITTED,
+        $this->user,
+    )))->toThrow(ValidationException::class);
+});
+
+it('rejects creating a personnel action for a foreign tenant employee', function () {
+    $otherCompany = Company::factory()->create(['name' => 'Other City Government']);
+    $foreignEmployee = Employee::factory()->create(['company_id' => $otherCompany->id]);
+
+    expect(fn () => app(TenantContext::class)->run($this->company->id, fn () => $this->service->create(
+        ['employee_id' => $foreignEmployee->id, 'action_type' => AppointmentRecord::TYPE_PROMOTION],
+        $this->user,
+    )))->toThrow(ValidationException::class);
+});
