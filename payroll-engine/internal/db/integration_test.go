@@ -4,9 +4,11 @@ import (
 	"context"
 	"database/sql"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/go-sql-driver/mysql"
 	"github.com/kawayanmedia/openhrph-payroll-engine/internal/model"
 	"github.com/kawayanmedia/openhrph-payroll-engine/internal/money"
 )
@@ -20,6 +22,14 @@ func integrationDB(t *testing.T) *sql.DB {
 	dsn := os.Getenv("PAYROLL_ENGINE_TEST_DSN")
 	if dsn == "" {
 		t.Skip("PAYROLL_ENGINE_TEST_DSN is not set; skipping MySQL integration test")
+	}
+
+	config, err := mysql.ParseDSN(dsn)
+	if err != nil {
+		t.Fatalf("parse MySQL test DSN: %v", err)
+	}
+	if !strings.HasSuffix(config.DBName, "_test") {
+		t.Fatalf("refusing to run destructive integration fixtures against database %q; use a dedicated *_test schema", config.DBName)
 	}
 
 	database, err := sql.Open("mysql", dsn)
