@@ -203,7 +203,17 @@ class WorkflowEngine
     public function resubmit(WorkflowInstance $instance, ?User $actor = null): WorkflowInstance
     {
         return DB::transaction(function () use ($instance): WorkflowInstance {
-            $instance = WorkflowInstance::withoutTenant()->whereKey($instance->getKey())->lockForUpdate()->firstOrFail();
+            $companyId = app(TenantContext::class)->id();
+
+            if ($companyId === null) {
+                throw new AuthorizationException('A tenant context is required to resubmit a workflow.');
+            }
+
+            $instance = WorkflowInstance::withoutTenant()
+                ->where('company_id', $companyId)
+                ->whereKey($instance->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
 
             if ($instance->status !== WorkflowInstance::STATUS_RETURNED) {
                 throw ValidationException::withMessages([
@@ -232,7 +242,17 @@ class WorkflowEngine
     public function cancel(WorkflowInstance $instance, User $actor, ?string $reason = null): WorkflowInstance
     {
         return DB::transaction(function () use ($instance, $actor, $reason): WorkflowInstance {
-            $instance = WorkflowInstance::withoutTenant()->whereKey($instance->getKey())->lockForUpdate()->firstOrFail();
+            $companyId = app(TenantContext::class)->id();
+
+            if ($companyId === null) {
+                throw new AuthorizationException('A tenant context is required to cancel a workflow.');
+            }
+
+            $instance = WorkflowInstance::withoutTenant()
+                ->where('company_id', $companyId)
+                ->whereKey($instance->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
 
             if (! $instance->isOpen()) {
                 throw ValidationException::withMessages([
