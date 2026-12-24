@@ -93,6 +93,19 @@ class PayrollAnnualise extends Command
             return self::FAILURE;
         }
 
+        DB::table('payrolls')
+            ->where('id', $payroll->getKey())
+            ->where('company_id', $payroll->company_id)
+            ->where('status', Payroll::STATUS_RUNNING)
+            ->update([
+                'status' => Payroll::STATUS_PROCESSED,
+                'engine_version' => $result->engineVersion,
+                'processed_at' => now(),
+                'processed_employees' => $result->employees,
+                'failed_reason' => null,
+                'updated_at' => now(),
+            ]);
+
         $this->info(sprintf('Processed %d employee(s), net adjustment '.currency_symbol().'%s.', $result->employees, $result->net));
 
         return self::SUCCESS;
