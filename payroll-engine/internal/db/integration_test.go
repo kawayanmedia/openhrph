@@ -278,4 +278,34 @@ func TestWriteRollsBackDetailsRevisionYTDAndPayrollWhenAuditFails(t *testing.T) 
 	if ytdGross != 500000 {
 		t.Fatalf("YTD gross changed despite rollback: got %d, want 500000", ytdGross)
 	}
+
+	// Once one writer commits, a duplicate worker must not replace the run or
+	// create another revision/audit event.
+	if _, err := database.Exec("DROP TRIGGER IF EXISTS fail_payroll_audit_insert"); err != nil {
+		t.Fatalf("drop injected failure trigger: %v", err)
+	}
+	if _, err := Write(context.Background(), database, run, []model.Payslip{slip}, WriteOptions{
+		EngineVersion: "integration-test", InputHash: "synthetic-fixture-hash",
+	}); err != nil {
+		t.Fatalf("first writer should succeed for a running payroll: %v", err)
+	}
+
+	if _, err := Write(context.Background(), database, run, []model.Payslip{slip}, WriteOptions{
+		EngineVersion: "integration-test", InputHash: "synthetic-fixture-hash",
+	}); err == nil {
+		t.Fatal("duplicate writer succeeded after the payroll had already been processed")
+	}
+
+	if err := database.QueryRow("SELECT COUNT(*) FROM payroll_details WHERE payroll_id = 7002").Scan(&detailCount); err != nil {
+		t.Fatal(err)
+	}
+	if err := database.QueryRow("SELECT COUNT(*) FROM payroll_detail_revisions WHERE payroll_id = 7002").Scan(&revisionCount); err != nil {
+		t.Fatal(err)
+	}
+	if err := database.QueryRow("SELECT COUNT(*) FROM payroll_audit_events WHERE payroll_id = 7002").Scan(&auditCount); err != nil {
+		t.Fatal(err)
+	}
+	if detailCount != 1 || revisionCount != 1 || auditCount != 1 {
+		t.Fatalf("duplicate writer changed persisted output: details=%d revisions=%d audit=%d", detailCount, revisionCount, auditCount)
+	}
 }
