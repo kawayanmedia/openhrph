@@ -60,6 +60,43 @@ The Go CLI accepts:
 --timeout=<duration> maximum run duration (default 10m)
 ```
 
+## Concurrency and state transitions
+
+The admin workflow is the authority for payroll state changes. A payroll moves
+through these states:
+
+`open/draft/failed/processed → queued → running → processed → approved`.
+
+A processed payroll may be processed again only after the previous run has
+finished. An approved or closed payroll must first be reopened by the company
+owner through the admin workflow with a non-empty reason. The reopen operation
+reverses the posted journal, unlocks the timesheet period, records the payroll
+and HR audit events, and returns the payroll to `processed`.
+
+Concurrency controls are enforced at the database boundary:
+
+1. The Livewire action locks the payroll row with `SELECT ... FOR UPDATE`,
+   validates the current state, and atomically changes it to `queued`.
+2. A worker claims the run with one conditional update
+   (`WHERE status = 'queued'`). Only one worker can change it to `running`;
+   duplicate deliveries and retries become no-ops.
+3. Both PHP and Go writers lock the same payroll row inside their write
+   transaction and refuse to write unless the state is `running`. A second
+   writer that arrives after the first commit sees `processed` and cannot
+   replace the details or append another revision.
+4. Approval and reopening each lock the payroll row and validate the state
+   inside the same transaction as their journal, timesheet-lock, and audit
+   effects. The competing transition therefore sees the committed result and
+   cannot apply a stale status change.
+5. Job completion and failure updates are conditional on the expected state so
+   a late worker callback cannot overwrite a concurrent approval or reopen.
+
+The Go engine also retains its MySQL advisory lock as a second serialization
+layer. Direct engine writes are internal to the application workflow: a
+non-dry-run write requires the payroll to have been claimed as `running`.
+Use the owner-controlled admin action to reopen an approved/closed payroll;
+the engine CLI must not bypass journal reversal or timesheet unlocking.
+
 ## PHP integration
 
 `App\Services\Payroll\Engine\EngineManager` chooses the engine from `config('payroll.engine.driver')`.
