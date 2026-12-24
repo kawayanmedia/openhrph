@@ -445,10 +445,6 @@ final class LegacyInput
 
             if ($employee->isMinimumWage) {
                 $employee->minimumWage = self::resolveMinimumWage($config, $employee);
-
-                if ($employee->minimumWage === 0) {
-                    $employee->minimumWage = $config->minimumWage;
-                }
             }
 
             $index[$employee->id] = count($employees);
@@ -1488,39 +1484,60 @@ final class LegacyInput
         $industry = $employee->industry |> trim(...) |> strtoupper(...);
 
         if ($region === '') {
-            $region = $config->defaultRegion |> trim(...) |> strtoupper(...);
+            throw new PayrollEngineException(
+                "minimum-wage employee {$employee->number} (ID {$employee->id}) has no region; set the employee or office region",
+            );
         }
 
         if ($industry === '') {
-            $industry = $config->defaultIndustry |> trim(...) |> strtoupper(...);
+            throw new PayrollEngineException(
+                "minimum-wage employee {$employee->number} (ID {$employee->id}) has no industry; set the employee or office industry",
+            );
         }
 
         $best = 0;
-        $bestScore = -1;
         $bestFrom = '';
+        $bestScore = -1;
 
         foreach ($config->minimumWages as $wage) {
             $wageRegion = $wage->region |> trim(...) |> strtoupper(...);
             $wageIndustry = $wage->industry |> trim(...) |> strtoupper(...);
 
-            $score = match (true) {
-                $wageRegion === $region && $wageIndustry === $industry => 4,
-                $wageRegion === $region && ($wageIndustry === '' || $wageIndustry === 'GENERAL') => 3,
-                $wageRegion === $region => 2,
-                $wageRegion === '' || $wageIndustry === 'GENERAL' => 1,
-                default => -1,
-            };
-
-            if ($score < 0) {
+            // Require an explicit regional wage order, industry coverage and
+            // effectivity. Blank values and another industry's row are not
+            // safe wildcards for a statutory minimum-wage exemption.
+            if ($wageRegion !== $region || ! in_array($wageIndustry, [$industry, 'GENERAL'], true)) {
                 continue;
             }
 
-            if ($score > $bestScore
-                || ($score === $bestScore && ($wage->effectiveFrom > $bestFrom || ($wage->effectiveFrom === $bestFrom && $wage->amount > $best)))) {
-                $best = $wage->amount;
-                $bestScore = $score;
-                $bestFrom = $wage->effectiveFrom;
+            if (trim($wage->wageOrder) === '' || trim($wage->effectiveFrom) === '' || $wage->amount <= 0) {
+                continue;
             }
+
+            $score = $wageIndustry === $industry ? 2 : 1;
+
+            if ($score > $bestScore
+                || ($score === $bestScore && $wage->effectiveFrom > $bestFrom)) {
+                $best = $wage->amount;
+                $bestFrom = $wage->effectiveFrom;
+                $bestScore = $score;
+
+                continue;
+            }
+
+            if ($score === $bestScore
+                && $wage->effectiveFrom === $bestFrom
+                && $wage->amount !== $best) {
+                throw new PayrollEngineException(
+                    "multiple conflicting minimum-wage rates match region {$region} and industry {$industry} on {$wage->effectiveFrom}; verify locality coverage in the statutory wage-order import",
+                );
+            }
+        }
+
+        if ($best <= 0) {
+            throw new PayrollEngineException(
+                "no effective minimum-wage order matches region {$region} and industry {$industry} for this payroll date; verify the statutory wage-order import",
+            );
         }
 
         return $best;
