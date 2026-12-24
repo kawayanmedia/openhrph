@@ -309,3 +309,71 @@ func TestWriteRollsBackDetailsRevisionYTDAndPayrollWhenAuditFails(t *testing.T) 
 		t.Fatalf("duplicate writer changed persisted output: details=%d revisions=%d audit=%d", detailCount, revisionCount, auditCount)
 	}
 }
+
+
+func TestConcurrentPayrollClaimsHaveExactlyOneWinner(t *testing.T) {
+	database := integrationDB(t)
+	resetIntegrationTables(t, database)
+	t.Cleanup(func() { resetIntegrationTables(t, database) })
+
+	if _, err := database.Exec(`CREATE TABLE payrolls (
+		id BIGINT PRIMARY KEY, company_id BIGINT NOT NULL, status VARCHAR(30) NOT NULL
+	) ENGINE=InnoDB`); err != nil {
+		t.Fatalf("create payroll claim fixture: %v", err)
+	}
+	if _, err := database.Exec("INSERT INTO payrolls (id, company_id, status) VALUES (7100, 101, 'queued')"); err != nil {
+		t.Fatalf("seed queued payroll: %v", err)
+	}
+
+	start := make(chan struct{})
+	results := make(chan int64, 2)
+	errorsFound := make(chan error, 2)
+	var workers sync.WaitGroup
+
+	for range 2 {
+		workers.Add(1)
+		go func() {
+			defer workers.Done()
+			<-start
+
+			result, err := database.Exec(`UPDATE payrolls
+				SET status = 'running'
+				WHERE id = 7100 AND company_id = 101 AND status = 'queued'`)
+			if err != nil {
+				errorsFound <- err
+				return
+			}
+			affected, err := result.RowsAffected()
+			if err != nil {
+				errorsFound <- err
+				return
+			}
+			results <- affected
+		}()
+	}
+
+	close(start)
+	workers.Wait()
+	close(results)
+	close(errorsFound)
+
+	for err := range errorsFound {
+		t.Fatalf("concurrent claim failed: %v", err)
+	}
+
+	var winners int64
+	for affected := range results {
+		winners += affected
+	}
+	if winners != 1 {
+		t.Fatalf("concurrent claims affected %d rows; exactly one worker must win", winners)
+	}
+
+	var status string
+	if err := database.QueryRow("SELECT status FROM payrolls WHERE id = 7100").Scan(&status); err != nil {
+		t.Fatal(err)
+	}
+	if status != "running" {
+		t.Fatalf("final payroll status = %q, want running", status)
+	}
+}
