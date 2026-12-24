@@ -11,6 +11,8 @@ use App\Models\ReportingRelationship;
 use App\Models\User;
 use App\Services\Organization\PositionAssignmentService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Auth\Access\AuthorizationException;
+use App\Support\Tenancy\TenantContext;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 
@@ -39,6 +41,23 @@ beforeEach(function () {
     ]);
 
     $this->startDate = Carbon::now()->subMonths(6)->startOfDay();
+});
+
+it('rejects position assignment operations for an employee from another tenant', function () {
+    $otherCompany = Company::factory()->create(['name' => 'Other Employer']);
+
+    $foreignEmployee = app(TenantContext::class)->run($otherCompany->id, fn () => Employee::factory()->create([
+        'company_id' => $otherCompany->id,
+    ]));
+
+    expect(fn () => $this->service->assign($foreignEmployee, [
+        'position_id' => $this->position->id,
+        'organization_unit_id' => $this->organizationUnit->id,
+        'assignment_type' => PositionAssignment::TYPE_REGULAR,
+        'effective_from' => $this->startDate->toDateString(),
+    ], $this->user))->toThrow(AuthorizationException::class);
+
+    expect(app(TenantContext::class)->run($otherCompany->id, fn () => PositionAssignment::query()->count()))->toBe(0);
 });
 
 it('creates an active assignment and projects it onto the employee', function () {
