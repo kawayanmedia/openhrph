@@ -23,7 +23,9 @@ class Payroll extends Model
 
     const STATUS_CLOSED = 'closed';
 
-    const STATUS_QUEUED = 'queued';\n\n    const STATUS_RUNNING = 'running';
+    const STATUS_QUEUED = 'queued';
+
+    const STATUS_RUNNING = 'running';
 
     const STATUS_PROCESSED = 'processed';
 
