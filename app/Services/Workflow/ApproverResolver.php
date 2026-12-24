@@ -40,6 +40,14 @@ class ApproverResolver
 
     public function canAct(WorkflowTask $task, User $user): bool
     {
+        $companyId = app(TenantContext::class)->id();
+
+        if ($companyId === null
+            || (int) $task->company_id !== $companyId
+            || ! $user->belongsToCompany($companyId)) {
+            return false;
+        }
+
         if ((int) $task->assigned_user_id === (int) $user->getKey()) {
             return true;
         }
