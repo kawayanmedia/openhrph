@@ -34,6 +34,7 @@ Use synthetic tenant Alpha and tenant Beta records to demonstrate that requests 
 | Employee portal document download cannot resolve another tenant's document | `PortalTenantBoundaryTest` | Covered |
 | Employee portal certificate download cannot resolve another tenant's request | `PortalTenantBoundaryTest` | Covered |
 | Employee certificate request listing excludes another employee's requests within the same tenant | `PortalTenantBoundaryTest` | Covered |
+| Separation case transition and clearance-task completion reject foreign-tenant records when called at service layer | `SeparationServiceTest` | Covered |
 | Attendance ingestion API authenticated with Alpha company key cannot match a Beta employee punch | `AttendanceApiTenantIsolationTest` | Covered |
 | Workflow delegation cannot authorize a task using another tenant's delegation record; same-tenant delegation remains valid | `WorkflowDelegationTenantIsolationTest` plus resolver tenant filters | Covered |
 | Multi-company user cannot act on workflow task outside active tenant even when directly assigned; pending task list filters by active company | `WorkflowDelegationTenantIsolationTest` plus `WorkflowEngine` tenant gates | Covered |
@@ -43,6 +44,7 @@ Use synthetic tenant Alpha and tenant Beta records to demonstrate that requests 
 | Remaining API/integration endpoints, including device-key flows, Contis, and all endpoints | No endpoint-wide adversarial matrix evidenced here | Follow-up validation |
 | Exports, reports, media/document retrieval, search, cache variants | Existing features are broad; exhaustive endpoint-by-endpoint adversarial proof not established in this pass | Follow-up validation |
 | Payroll actions and generated artifacts across tenant boundary | Payroll feature and model scopes exist; comprehensive adversarial coverage across every payroll endpoint/artifact not established in this pass | Follow-up validation |
+| Other HR service actions with deliberately unscoped model re-fetches (position assignment, employment, appointment, personnel action) | Initial source review indicates callers generally pass scoped model instances; service-level tenant guards are not comprehensively proven | Follow-up validation |
 | Static inventory of all reachable `withoutTenant()` / unscoped query usages | Source search is not a complete call-graph authorization audit | Follow-up validation |
 
 ## Findings and residual risk
