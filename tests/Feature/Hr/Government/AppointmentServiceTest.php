@@ -319,3 +319,27 @@ it('rejects writing an appointment into another tenant', function () {
         $appointment->fresh()->forceFill(['company_id' => $otherCompany->id])->save();
     }))->toThrow(CrossTenantWriteException::class);
 });
+
+
+it('rejects service operations on a foreign tenant appointment', function () {
+    $appointment = ($this->createAppointment)();
+    $otherCompany = Company::factory()->create();
+
+    expect(fn () => withinGovernmentTenant($otherCompany, fn () => $this->service->transition(
+        $appointment,
+        AppointmentRecord::STATUS_FOR_REVIEW,
+        $this->user,
+    )))->toThrow(ValidationException::class);
+});
+
+it('rejects creating an appointment for a foreign tenant employee', function () {
+    $otherCompany = Company::factory()->create();
+    $foreignEmployee = Employee::factory()->create(['company_id' => $otherCompany->id]);
+
+    expect(fn () => withinGovernmentTenant($this->company, fn () => $this->service->create([
+        'employee_id' => $foreignEmployee->id,
+        'appointment_type' => AppointmentRecord::TYPE_ORIGINAL,
+        'nature' => AppointmentRecord::NATURE_PERMANENT,
+        'effectivity_date' => '2026-01-02',
+    ], $this->user)))->toThrow(ValidationException::class);
+});
