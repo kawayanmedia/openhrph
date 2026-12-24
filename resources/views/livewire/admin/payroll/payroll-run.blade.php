@@ -36,7 +36,7 @@
                 </button>
             @endif
 
-            @if ($status === 'approved')
+            @if (in_array($status, ['approved', 'closed'], true))
                 <input type="text" wire:model="reopenReason" placeholder="Reason for reopening"
                        class="rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-navy-700 dark:bg-navy-900 dark:text-white">
                 <button type="button" wire:click="reopen" class="ui-btn-secondary"
@@ -248,9 +248,9 @@
         </div>
     </div>
 
-    @if ($status === 'running')
+    @if (in_array($status, ['queued', 'running'], true))
         <div wire:poll.3s class="rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-800 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-200">
-            Processing payroll… this page refreshes automatically.
+            {{ $status === 'queued' ? 'Payroll queued… waiting for a worker.' : 'Payroll processing… this page refreshes automatically.' }}
         </div>
     @endif
 </div>

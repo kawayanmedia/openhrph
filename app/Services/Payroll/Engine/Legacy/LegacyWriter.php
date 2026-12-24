@@ -30,14 +30,23 @@ final class LegacyWriter
         return DB::transaction(function () use ($run, $slips, $options): Summary {
             $summary = new Summary(payrollID: $run->payrollID, employeeCount: count($slips));
 
-            $status = (string) (DB::table('payrolls')
+            // Serialize all writers on the payroll row. Only the worker that
+            // atomically claimed queued -> running may persist this run.
+            $payroll = DB::table('payrolls')
                 ->where('id', $run->payrollID)
                 ->where('company_id', $run->companyID)
-                ->value('status') ?? 'open');
+                ->lockForUpdate()
+                ->first(['status']);
 
-            if (in_array($status, ['approved', 'closed'], true) && ! $options->allowReopen) {
+            if ($payroll === null) {
+                throw new PayrollEngineException("payroll {$run->payrollID} was not found for company {$run->companyID}");
+            }
+
+            $status = (string) ($payroll->status ?? 'open');
+
+            if ($status !== 'running') {
                 throw new PayrollEngineException(
-                    "payroll {$run->payrollID} is {$status}; reopen it with a reason before re-processing",
+                    "payroll {$run->payrollID} cannot be written while its status is {$status}; claim it for processing first",
                 );
             }
 

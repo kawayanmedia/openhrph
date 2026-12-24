@@ -14,6 +14,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Throwable;
+use Illuminate\Support\Facades\DB;
 
 class ProcessPayrollJob implements ShouldQueue
 {
@@ -45,12 +46,23 @@ class ProcessPayrollJob implements ShouldQueue
 
     public function handle(EngineManager $manager): void
     {
-        $this->payroll->refresh();
+        // A queue retry or duplicate dispatch may only claim a queued run once.
+        // The conditional UPDATE is atomic on MySQL and works across workers.
+        $claimed = DB::table('payrolls')
+            ->where('id', $this->payroll->getKey())
+            ->where('company_id', $this->payroll->company_id)
+            ->where('status', Payroll::STATUS_QUEUED)
+            ->update([
+                'status' => Payroll::STATUS_RUNNING,
+                'failed_reason' => null,
+                'updated_at' => now(),
+            ]);
 
-        $this->payroll->forceFill([
-            'status' => Payroll::STATUS_RUNNING,
-            'failed_reason' => null,
-        ])->save();
+        if ($claimed !== 1) {
+            return;
+        }
+
+        $this->payroll->refresh();
 
         app(PayrollPeriodState::class)->mark($this->payroll, PayrollDate::STATUS_RUNNING);
 
@@ -64,14 +76,24 @@ class ProcessPayrollJob implements ShouldQueue
             return;
         }
 
-        $this->payroll->forceFill([
-            'status' => Payroll::STATUS_PROCESSED,
-            'engine_version' => $result->engineVersion,
-            'processed_at' => now(),
-            'processed_employees' => $result->employees,
-            'total_employees' => $employees ?: $result->employees,
-            'failed_reason' => null,
-        ])->save();
+        // The engine writer may already have marked the run processed. Do
+        // not overwrite a concurrent approval or reopen that happened after
+        // the writer committed.
+        DB::table('payrolls')
+            ->where('id', $this->payroll->getKey())
+            ->where('company_id', $this->payroll->company_id)
+            ->where('status', Payroll::STATUS_RUNNING)
+            ->update([
+                'status' => Payroll::STATUS_PROCESSED,
+                'engine_version' => $result->engineVersion,
+                'processed_at' => now(),
+                'processed_employees' => $result->employees,
+                'total_employees' => $employees ?: $result->employees,
+                'failed_reason' => null,
+                'updated_at' => now(),
+            ]);
+
+        $this->payroll->refresh();
 
         $this->postLeaveCardUndertime();
     }
@@ -92,11 +114,18 @@ class ProcessPayrollJob implements ShouldQueue
 
     public function failed(?Throwable $exception): void
     {
-        $this->payroll->forceFill([
-            'status' => 'failed',
-            'failed_reason' => $exception?->getMessage(),
-        ])->save();
+        $failed = DB::table('payrolls')
+            ->where('id', $this->payroll->getKey())
+            ->where('company_id', $this->payroll->company_id)
+            ->where('status', Payroll::STATUS_RUNNING)
+            ->update([
+                'status' => 'failed',
+                'failed_reason' => $exception?->getMessage(),
+                'updated_at' => now(),
+            ]);
 
-        app(PayrollPeriodState::class)->mark($this->payroll, PayrollDate::STATUS_OPEN);
+        if ($failed === 1) {
+            app(PayrollPeriodState::class)->mark($this->payroll, PayrollDate::STATUS_OPEN);
+        }
     }
 }

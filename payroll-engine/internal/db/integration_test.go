@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"os"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -212,7 +213,7 @@ func TestWriteRollsBackDetailsRevisionYTDAndPayrollWhenAuditFails(t *testing.T) 
 	}
 
 	if _, err := database.Exec(`INSERT INTO payrolls (id, company_id, status, gross_amount, net_amount)
-		VALUES (7002, 101, 'processed', 500000, 400000)`); err != nil {
+		VALUES (7002, 101, 'running', 500000, 400000)`); err != nil {
 		t.Fatalf("seed payroll: %v", err)
 	}
 	if _, err := database.Exec(`INSERT INTO payroll_details
@@ -235,7 +236,7 @@ func TestWriteRollsBackDetailsRevisionYTDAndPayrollWhenAuditFails(t *testing.T) 
 	}
 
 	run := Run{
-		PayrollID: 7002, CompanyID: 101, GroupID: 501, Status: "processed",
+		PayrollID: 7002, CompanyID: 101, GroupID: 501, Status: "running",
 		Type: model.RunRegular, PayrollDate: time.Date(2026, 12, 15, 0, 0, 0, 0, time.UTC),
 	}
 	slip := model.Payslip{
@@ -277,5 +278,103 @@ func TestWriteRollsBackDetailsRevisionYTDAndPayrollWhenAuditFails(t *testing.T) 
 	}
 	if ytdGross != 500000 {
 		t.Fatalf("YTD gross changed despite rollback: got %d, want 500000", ytdGross)
+	}
+
+	// Once one writer commits, a duplicate worker must not replace the run or
+	// create another revision/audit event.
+	if _, err := database.Exec("DROP TRIGGER IF EXISTS fail_payroll_audit_insert"); err != nil {
+		t.Fatalf("drop injected failure trigger: %v", err)
+	}
+	if _, err := Write(context.Background(), database, run, []model.Payslip{slip}, WriteOptions{
+		EngineVersion: "integration-test", InputHash: "synthetic-fixture-hash",
+	}); err != nil {
+		t.Fatalf("first writer should succeed for a running payroll: %v", err)
+	}
+
+	if _, err := Write(context.Background(), database, run, []model.Payslip{slip}, WriteOptions{
+		EngineVersion: "integration-test", InputHash: "synthetic-fixture-hash",
+	}); err == nil {
+		t.Fatal("duplicate writer succeeded after the payroll had already been processed")
+	}
+
+	if err := database.QueryRow("SELECT COUNT(*) FROM payroll_details WHERE payroll_id = 7002").Scan(&detailCount); err != nil {
+		t.Fatal(err)
+	}
+	if err := database.QueryRow("SELECT COUNT(*) FROM payroll_detail_revisions WHERE payroll_id = 7002").Scan(&revisionCount); err != nil {
+		t.Fatal(err)
+	}
+	if err := database.QueryRow("SELECT COUNT(*) FROM payroll_audit_events WHERE payroll_id = 7002").Scan(&auditCount); err != nil {
+		t.Fatal(err)
+	}
+	if detailCount != 1 || revisionCount != 1 || auditCount != 1 {
+		t.Fatalf("duplicate writer changed persisted output: details=%d revisions=%d audit=%d", detailCount, revisionCount, auditCount)
+	}
+}
+
+
+func TestConcurrentPayrollClaimsHaveExactlyOneWinner(t *testing.T) {
+	database := integrationDB(t)
+	resetIntegrationTables(t, database)
+	t.Cleanup(func() { resetIntegrationTables(t, database) })
+
+	if _, err := database.Exec(`CREATE TABLE payrolls (
+		id BIGINT PRIMARY KEY, company_id BIGINT NOT NULL, status VARCHAR(30) NOT NULL
+	) ENGINE=InnoDB`); err != nil {
+		t.Fatalf("create payroll claim fixture: %v", err)
+	}
+	if _, err := database.Exec("INSERT INTO payrolls (id, company_id, status) VALUES (7100, 101, 'queued')"); err != nil {
+		t.Fatalf("seed queued payroll: %v", err)
+	}
+
+	start := make(chan struct{})
+	results := make(chan int64, 2)
+	errorsFound := make(chan error, 2)
+	var workers sync.WaitGroup
+
+	for range 2 {
+		workers.Add(1)
+		go func() {
+			defer workers.Done()
+			<-start
+
+			result, err := database.Exec(`UPDATE payrolls
+				SET status = 'running'
+				WHERE id = 7100 AND company_id = 101 AND status = 'queued'`)
+			if err != nil {
+				errorsFound <- err
+				return
+			}
+			affected, err := result.RowsAffected()
+			if err != nil {
+				errorsFound <- err
+				return
+			}
+			results <- affected
+		}()
+	}
+
+	close(start)
+	workers.Wait()
+	close(results)
+	close(errorsFound)
+
+	for err := range errorsFound {
+		t.Fatalf("concurrent claim failed: %v", err)
+	}
+
+	var winners int64
+	for affected := range results {
+		winners += affected
+	}
+	if winners != 1 {
+		t.Fatalf("concurrent claims affected %d rows; exactly one worker must win", winners)
+	}
+
+	var status string
+	if err := database.QueryRow("SELECT status FROM payrolls WHERE id = 7100").Scan(&status); err != nil {
+		t.Fatal(err)
+	}
+	if status != "running" {
+		t.Fatalf("final payroll status = %q, want running", status)
 	}
 }

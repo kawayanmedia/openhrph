@@ -81,14 +81,29 @@ it('posts a balanced journal entry when a payroll is approved', function () {
     expect($accounts)->toContain('2100', '2110', '2120', '2130', '2140', '2200');
 });
 
-it('reverses the journal entry when the payroll is reopened', function () {
+it('preserves the original journal and posts a balanced reversal when payroll is reopened', function () {
     app(TenantContext::class)->run(1, function () {
         app(PayrollJournalService::class)->post($this->payroll);
         app(PayrollJournalService::class)->reverse($this->payroll, 'Correction');
     });
 
+    $entries = JournalEntry::query()->orderBy('id')->get();
+    $original = $entries->first();
+    $reversal = $entries->last();
+
     expect(Schema::hasTable('journal_entries'))->toBeTrue()
-        ->and(JournalEntry::count())->toBe(0);
+        ->and($entries)->toHaveCount(2)
+        ->and($original->status)->toBe('reversed')
+        ->and($reversal->status)->toBe('reversal')
+        ->and($reversal->memo)->toContain('Correction')
+        ->and((int) $reversal->lines()->sum('debit_centavos'))->toBe((int) $original->lines()->sum('credit_centavos'))
+        ->and((int) $reversal->lines()->sum('credit_centavos'))->toBe((int) $original->lines()->sum('debit_centavos'));
+
+    $reposted = app(TenantContext::class)->run(1, fn () => app(PayrollJournalService::class)->post($this->payroll));
+
+    expect($reposted->status)->toBe('posted')
+        ->and($reposted->entry_no)->not->toBe($original->entry_no)
+        ->and(JournalEntry::count())->toBe(3);
 });
 
 it('exports the payroll register and remittance reconciliation', function () {

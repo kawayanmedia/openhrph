@@ -134,7 +134,7 @@ Preview is a dry run. It is safe to repeat.
 
 Select **Process payroll** and confirm.
 
-Processing recalculates the run and writes the payroll details. The status moves to **running**. The page refreshes automatically while processing.
+Processing first claims the payroll and moves it to **queued**. A worker then atomically claims it as **running** before calculating and writing the payroll details. The page refreshes automatically while it is queued or running. If another request or duplicate queue delivery tries to process the same payroll, it is rejected or ignored.
 
 - Smaller payrolls are processed immediately.
 - Larger payrolls are queued and may take longer. Keep the queue worker running.
@@ -159,7 +159,7 @@ When the run is correct, select **Approve & lock** and confirm. If the run has n
 review, or you processed and are also approving it, the page marks the **Approval override
 reason** as required; enter the reason and it is stored in the audit trail.
 
-Approved payrolls are locked. This protects the numbers used for payslips and reports. If you need to change an approved payroll, a company owner must enter a **reason** and select **Reopen**. The reason is stored in the payroll audit trail, the journal entry is reversed, and the payroll moves back to **processed** so it can be reviewed and approved again.
+Approved payrolls are locked. This protects the numbers used for payslips and reports. If you need to change an approved payroll, a company owner must enter a **reason** and select **Reopen**. The reason is stored in the payroll and HR audit trails, the journal entry is reversed, the timesheet period is unlocked, and the payroll moves back to **processed** so it can be reviewed and approved again. These state changes are serialized in database transactions.
 
 Re-processing never destroys the prior run: the previous details are copied to the payroll revisions before the new figures are written.
 
@@ -253,7 +253,8 @@ Pag-IBIG, GSIS, BIR, COA register, and Loans. Use **Download all** for the secto
 | --- | --- |
 | **Open** | The payroll exists but has not been processed. |
 | **Draft** | An early state used by some records. Preview and process when ready. |
-| **Running** | The payroll engine is processing. Wait for it to finish. |
+| **Queued** | The payroll is waiting for a worker. Do not submit another processing request. |
+| **Running** | A worker has claimed the payroll and the engine is processing it. Wait for it to finish. |
 | **Processed** | Details are calculated and ready for review. |
 | **Approved** | The payroll is reviewed and locked. |
 | **Closed** | The payroll is final and no further changes are expected. |

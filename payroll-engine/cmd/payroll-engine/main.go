@@ -120,14 +120,12 @@ func run() error {
 	}
 
 	status := strings.ToLower(input.Run.Status)
-	if !*dryRun && (status == "approved" || status == "closed") {
-		if !*reopen && !*force {
-			return fmt.Errorf("payroll %d is %s; reopen it with --reopen --reason=<why> to re-process", *payrollID, status)
+	if !*dryRun && status != "running" {
+		if status == "approved" || status == "closed" {
+			return fmt.Errorf("payroll %d is %s; reopen it through the owner-controlled admin workflow so journal and timesheet reversals are recorded", *payrollID, status)
 		}
 
-		if strings.TrimSpace(*reason) == "" {
-			return fmt.Errorf("payroll %d is %s; --reason is required to reopen it", *payrollID, status)
-		}
+		return fmt.Errorf("payroll %d is %s; a non-dry-run must be claimed by the application worker before the engine can write", *payrollID, status)
 	}
 
 	slips, err := payroll.ComputeAll(input.Config, input.Employees)
