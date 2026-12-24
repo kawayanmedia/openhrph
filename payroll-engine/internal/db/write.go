@@ -3,7 +3,8 @@ package db
 import (
 	"context"
 	"database/sql"
-	"encoding/json"\n\t"errors"
+	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
