@@ -31,6 +31,11 @@ Use synthetic tenant Alpha and tenant Beta records to demonstrate that requests 
 | Company switching validates membership | `TenantSwitcherTest` | Covered |
 | Tenant-aware settings cache isolation | `SettingsCacheIsolationTest` | Covered |
 | Queue payload carries tenant; processed event clears/restores context | `QueueTenantTest` | Covered |
+| Employee portal document download cannot resolve another tenant's document | `PortalTenantBoundaryTest` | Covered |
+| Employee portal certificate download cannot resolve another tenant's request | `PortalTenantBoundaryTest` | Covered |
+| Employee certificate request listing excludes another employee's requests within the same tenant | `PortalTenantBoundaryTest` | Covered |
+| Workflow delegation cannot authorize a task using another tenant's delegation record; same-tenant delegation remains valid | `WorkflowDelegationTenantIsolationTest` plus resolver tenant filters | Covered |
+| Workflow organizational-unit resolution and membership checks constrain unit and employee queries by tenant | `ApproverResolver` source guard | Implemented; targeted adversarial tests remain |
 | Employee portal record reads/writes, endpoint-by-endpoint | No exhaustive synthetic cross-tenant suite identified in this pass | Follow-up validation |
 | API/integration endpoints, including API-key and attendance ingest surfaces | Route/middleware controls exist; no endpoint-wide adversarial matrix evidenced here | Follow-up validation |
 | Exports, reports, media/document retrieval, search, cache variants | Existing features are broad; exhaustive endpoint-by-endpoint adversarial proof not established in this pass | Follow-up validation |
@@ -42,8 +47,9 @@ Use synthetic tenant Alpha and tenant Beta records to demonstrate that requests 
 1. **Tenant context lifecycle has explicit regression coverage.** The new tests exercise nested context restoration on both normal and exceptional paths, HTTP middleware cleanup when downstream code throws, and queue cleanup across success/exception/failure events.
 2. **Model-level isolation guards are covered using synthetic Alpha/Beta fixtures.** Scoped reads are constrained; explicit foreign-company creation and tenant reassignment are rejected.
 3. **Company switching is membership-gated.** Existing `TenantSwitcherTest` covers authorized switching, rejection for non-members, and owner/member creation permissions.
-4. **The current evidence is not a blanket endpoint authorization attestation.** The acceptance criterion requiring adversarial proofs for every portal, API, export/report, media, search, cache, and payroll surface remains broader than the tests added in this pass.
-5. **Residual risk: deliberate unscoping.** `withoutTenant()` and raw query-builder operations bypass Eloquent tenant scopes by design. Each reachable use must be reviewed for authorization and explicit company predicates; a search result alone does not prove a safe call graph.
+4. **Workflow delegation and unit authorization had an unscoped-query risk.** `ApproverResolver` used `withoutTenant()` for delegation records and organizational units/employee unit membership. The resolver now requires a tenant context and explicitly constrains these lookups to its company; an adversarial test demonstrates that a foreign-company delegation no longer authorizes the action, while a same-company delegation still does.
+5. **The current evidence is not a blanket endpoint authorization attestation.** The acceptance criterion requiring adversarial proofs for every portal, API, export/report, media, search, cache, and payroll surface remains broader than the tests added in this pass.
+6. **Residual risk: deliberate unscoping.** `withoutTenant()` and raw query-builder operations bypass Eloquent tenant scopes by design. Each reachable use must be reviewed for authorization and explicit company predicates; a search result alone does not prove a safe call graph.
 
 ## Validation commands
 
