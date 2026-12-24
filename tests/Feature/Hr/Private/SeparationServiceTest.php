@@ -204,7 +204,7 @@ it('rejects service transitions and clearance updates for a foreign tenant case'
         ], $otherAdmin);
     });
 
-    $foreignTask = $foreignCase->clearanceTasks->firstOrFail();
+    $foreignTask = app(TenantContext::class)->run($otherCompany->id, fn () => $foreignCase->clearanceTasks->firstOrFail());
 
     app(TenantContext::class)->set($this->company->id);
 
