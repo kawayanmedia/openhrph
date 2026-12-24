@@ -321,13 +321,21 @@ class WorkflowEngine
      */
     public function pendingTasksFor(User $user)
     {
+        $companyId = app(TenantContext::class)->id();
+
+        if ($companyId === null || ! $user->belongsToCompany($companyId)) {
+            return collect();
+        }
+
         $delegatedFrom = WorkflowDelegation::withoutTenant()
+            ->where('company_id', $companyId)
             ->where('delegatee_id', $user->getKey())
             ->current()
             ->pluck('delegator_id')
             ->all();
 
         return WorkflowTask::withoutTenant()
+            ->where('company_id', $companyId)
             ->with(['instance', 'instance.definition', 'assignedUser'])
             ->pending()
             ->whereHas('instance', fn ($query) => $query->whereIn('status', [
@@ -347,8 +355,20 @@ class WorkflowEngine
      */
     protected function lockedTask(WorkflowTask $task): array
     {
-        $task = WorkflowTask::withoutTenant()->whereKey($task->getKey())->lockForUpdate()->firstOrFail();
+        $companyId = app(TenantContext::class)->id();
+
+        if ($companyId === null) {
+            throw new AuthorizationException('A tenant context is required to act on a workflow task.');
+        }
+
+        $task = WorkflowTask::withoutTenant()
+            ->where('company_id', $companyId)
+            ->whereKey($task->getKey())
+            ->lockForUpdate()
+            ->firstOrFail();
+
         $instance = WorkflowInstance::withoutTenant()
+            ->where('company_id', $companyId)
             ->whereKey($task->workflow_instance_id)
             ->lockForUpdate()
             ->firstOrFail();
@@ -358,6 +378,10 @@ class WorkflowEngine
 
     protected function guardActionable(WorkflowTask $task, WorkflowInstance $instance, User $actor): void
     {
+        if (! $actor->belongsToCompany((int) $instance->company_id)) {
+            throw new AuthorizationException('You are not a member of this workflow tenant.');
+        }
+
         if (! in_array($instance->status, [WorkflowInstance::STATUS_SUBMITTED, WorkflowInstance::STATUS_UNDER_REVIEW], true)) {
             throw ValidationException::withMessages([
                 'workflow' => 'This workflow is not open for approval.',
