@@ -1,0 +1,63 @@
+# Tenant-isolation adversarial test report
+
+Issue: [#37](https://github.com/kawayanmedia/openhrph/issues/37)
+
+## Objective
+
+Use synthetic tenant Alpha and tenant Beta records to demonstrate that requests and jobs executing in Alpha's context cannot read or mutate Beta's HR/payroll data. This report separates executable regression evidence from source-review notes and remaining validation work.
+
+## Isolation controls reviewed
+
+- `TenantContext::run()` `finally` restoration of nested context.
+- `TenantScope` fail-closed query behavior when no tenant is resolved, and company constraint when a tenant is active.
+- `BelongsToTenant` model create/update hooks for explicit foreign-company writes and tenant reassignment.
+- HTTP `ResolveTenant` middleware cleanup in a `finally` block.
+- Queue tenant payload and terminal-event handling in `RestoreQueueTenant`.
+- `CompanySwitcher` membership authorization (existing feature tests).
+- Existing admin resource list/detail isolation checks.
+
+## Executable coverage matrix
+
+| Surface / threat | Test evidence in repository | Status |
+| --- | --- | --- |
+| Admin resource list excludes foreign tenant rows | `TenantIsolationTest` | Covered |
+| Admin resource detail for foreign tenant is not found | `TenantIsolationTest` | Covered |
+| Scoped model query does not return a foreign record | `AdversarialTenantIsolationTest` | Covered |
+| Explicit foreign tenant create is rejected | `AdversarialTenantIsolationTest` | Covered |
+| Existing tenant-owned record cannot be moved to another tenant | `AdversarialTenantIsolationTest` | Covered |
+| `TenantContext::run()` restores nested context after success and thrown exception | `AdversarialTenantIsolationTest` | Covered |
+| HTTP tenant context is cleared when downstream request throws | `AdversarialTenantIsolationTest` | Covered |
+| Queue context clears after processed, exception, and failed terminal events | `AdversarialTenantIsolationTest` | Covered |
+| Company switching validates membership | `TenantSwitcherTest` | Covered |
+| Tenant-aware settings cache isolation | `SettingsCacheIsolationTest` | Covered |
+| Queue payload carries tenant; processed event clears/restores context | `QueueTenantTest` | Covered |
+| Employee portal record reads/writes, endpoint-by-endpoint | No exhaustive synthetic cross-tenant suite identified in this pass | Follow-up validation |
+| API/integration endpoints, including API-key and attendance ingest surfaces | Route/middleware controls exist; no endpoint-wide adversarial matrix evidenced here | Follow-up validation |
+| Exports, reports, media/document retrieval, search, cache variants | Existing features are broad; exhaustive endpoint-by-endpoint adversarial proof not established in this pass | Follow-up validation |
+| Payroll actions and generated artifacts across tenant boundary | Payroll feature and model scopes exist; comprehensive adversarial coverage across every payroll endpoint/artifact not established in this pass | Follow-up validation |
+| Static inventory of all reachable `withoutTenant()` / unscoped query usages | Source search is not a complete call-graph authorization audit | Follow-up validation |
+
+## Findings and residual risk
+
+1. **Tenant context lifecycle has explicit regression coverage.** The new tests exercise nested context restoration on both normal and exceptional paths, HTTP middleware cleanup when downstream code throws, and queue cleanup across success/exception/failure events.
+2. **Model-level isolation guards are covered using synthetic Alpha/Beta fixtures.** Scoped reads are constrained; explicit foreign-company creation and tenant reassignment are rejected.
+3. **Company switching is membership-gated.** Existing `TenantSwitcherTest` covers authorized switching, rejection for non-members, and owner/member creation permissions.
+4. **The current evidence is not a blanket endpoint authorization attestation.** The acceptance criterion requiring adversarial proofs for every portal, API, export/report, media, search, cache, and payroll surface remains broader than the tests added in this pass.
+5. **Residual risk: deliberate unscoping.** `withoutTenant()` and raw query-builder operations bypass Eloquent tenant scopes by design. Each reachable use must be reviewed for authorization and explicit company predicates; a search result alone does not prove a safe call graph.
+
+## Validation commands
+
+Run in a checkout with the project's PHP dependencies and configured test database:
+
+```bash
+php artisan test tests/Feature/Tenancy
+php artisan tenancy:audit
+```
+
+The tenancy audit command is useful for model/table trait and orphaned-row checks, but it does not replace route-level adversarial tests or review of unscoped query usages. This report does not claim those commands were run by the remote repository-editing session.
+
+## Completion gate
+
+Issue #37 should only be marked complete after the CI suite passes and the remaining endpoint-specific validation either:
+- is added as executable synthetic cross-tenant tests, or
+- is documented as a scoped exception with the authorization boundary and residual risk explicitly accepted.
