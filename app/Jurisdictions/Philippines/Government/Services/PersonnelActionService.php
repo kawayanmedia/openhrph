@@ -110,7 +110,12 @@ class PersonnelActionService
                 : PlantillaItem::query()->where('company_id', $action->company_id)->find($action->target_plantilla_item_id);
 
             $employee = Employee::withoutTenant()->where('company_id', $action->company_id)->whereKey($action->employee_id)->firstOrFail();
-            $currentAppointment = $action->currentAppointment;
+            $currentAppointment = $action->current_appointment_id === null
+                ? null
+                : AppointmentRecord::query()
+                    ->where('company_id', $action->company_id)
+                    ->whereKey($action->current_appointment_id)
+                    ->first();
 
             $appointment = AppointmentRecord::create([
                 'company_id' => $action->company_id,
