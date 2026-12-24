@@ -185,7 +185,7 @@ class PayrollRun extends Component
 
         try {
             ProcessPayrollJob::dispatchFor($this->payroll()->refresh());
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             Payroll::query()
                 ->whereKey($this->payrollId)
                 ->where('status', Payroll::STATUS_QUEUED)
