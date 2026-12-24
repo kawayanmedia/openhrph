@@ -17,6 +17,7 @@ use App\Services\Payroll\PayrollAudit;
 use App\Services\Payroll\PayrollJournalService;
 use App\Services\Payroll\PayrollPeriodState;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
