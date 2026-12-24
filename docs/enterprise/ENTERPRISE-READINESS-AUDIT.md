@@ -27,7 +27,7 @@ OpenHR PH documents a strong starting foundation for enterprise HRIS: Laravel 13
 These are gaps in evidence, not claims that controls are absent.
 
 ### P0 — Pilot blockers
-1. **Payroll concurrency and rollback:** Testing documentation explicitly identifies missing Go loader integration tests against seeded fixtures and database-level concurrency/rollback/one-run-per-payroll guarantees. Add tests and database-level enforcement evidence.
+1. **Payroll concurrency and rollback:** MySQL loader and rollback coverage was added in PR #41. PR #42 adds queued-worker claiming, row-locked PHP/Go writers, serialized approval/reopen transactions, and concurrent MySQL claim tests. Treat the controls as implemented only after the PR's CI checks pass and the changes are merged.
 2. **Tenant isolation assurance:** Expand cross-tenant tests across admin, ESS, API, exports, media/files, reports, queues, cache, search, and payroll. Ensure unsafe unscoped access is not reachable by tenant users.
 3. **Backup and recovery:** Define RPO/RTO, encrypted retention, restoration procedure, and conduct a restore drill. Operations documentation is not proof of recoverability.
 4. **Payroll release validation:** Establish effective-dated source verification, independent expected-value fixtures, PHP/Go parity, regression tests, approval/locking/reopen invariants, and reviewer sign-off.
