@@ -43,7 +43,10 @@ class PayrollBir2316 extends Command
         $year = (int) ($this->option('year') ?: now()->year);
 
         $records = DB::table('employee_payroll_ytd as ytd')
-            ->join('employees as e', 'e.id', '=', 'ytd.employee_id')
+            ->join('employees as e', function ($join): void {
+                $join->on('e.id', '=', 'ytd.employee_id')
+                    ->on('e.company_id', '=', 'ytd.company_id');
+            })
             ->where('ytd.company_id', $group->company_id)
             ->where('ytd.year', $year)
             ->where('e.payroll_group_id', $group->getKey())
