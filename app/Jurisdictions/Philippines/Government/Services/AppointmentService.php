@@ -12,6 +12,7 @@ use App\Models\Employee;
 use App\Models\User;
 use App\Services\Hr\AuditLogger;
 use App\Services\Organization\PositionAssignmentService;
+use App\Support\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -39,6 +40,7 @@ class AppointmentService
             $employee = Employee::withoutTenant()
                 ->whereKey($attributes['employee_id'])
                 ->firstOrFail();
+            $this->assertTenantAccess((int) $employee->company_id, $actor);
 
             $item = isset($attributes['plantilla_item_id'])
                 ? PlantillaItem::query()->findOrFail($attributes['plantilla_item_id'])
@@ -88,6 +90,7 @@ class AppointmentService
                 ->whereKey($appointment->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
+            $this->assertTenantAccess((int) $appointment->company_id, $actor);
 
             if (! $appointment->canTransitionTo($status)) {
                 throw ValidationException::withMessages([
@@ -136,6 +139,7 @@ class AppointmentService
                 ->whereKey($appointment->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
+            $this->assertTenantAccess((int) $appointment->company_id, $actor);
 
             if (in_array($appointment->status, [AppointmentRecord::STATUS_VALIDATED, AppointmentRecord::STATUS_CANCELLED], true)) {
                 throw ValidationException::withMessages([
@@ -184,6 +188,7 @@ class AppointmentService
                 ->whereKey($appointment->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
+            $this->assertTenantAccess((int) $appointment->company_id, $actor);
 
             $action = AppointmentAction::create([
                 ...$attributes,
@@ -226,6 +231,7 @@ class AppointmentService
                 ->whereKey($appointment->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
+            $this->assertTenantAccess((int) $appointment->company_id, $actor);
 
             if ($appointment->isApplied()) {
                 return $appointment;
@@ -287,6 +293,17 @@ class AppointmentService
 
             return $appointment->refresh();
         });
+    }
+
+    protected function assertTenantAccess(int $companyId, ?User $actor = null): void
+    {
+        $tenantId = app(TenantContext::class)->id();
+
+        if ($tenantId === null || $tenantId !== $companyId || ($actor !== null && ! $actor->belongsToCompany($companyId))) {
+            throw ValidationException::withMessages([
+                'tenant' => 'The appointment belongs to a different tenant or the actor is not a member of that tenant.',
+            ]);
+        }
     }
 
     protected function recordServiceHistory(AppointmentRecord $appointment, Employee $employee, ?PlantillaItem $item): ServiceRecord
