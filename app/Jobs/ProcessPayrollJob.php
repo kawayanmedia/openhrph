@@ -76,14 +76,24 @@ class ProcessPayrollJob implements ShouldQueue
             return;
         }
 
-        $this->payroll->forceFill([
-            'status' => Payroll::STATUS_PROCESSED,
-            'engine_version' => $result->engineVersion,
-            'processed_at' => now(),
-            'processed_employees' => $result->employees,
-            'total_employees' => $employees ?: $result->employees,
-            'failed_reason' => null,
-        ])->save();
+        // The engine writer may already have marked the run processed. Do
+        // not overwrite a concurrent approval or reopen that happened after
+        // the writer committed.
+        DB::table('payrolls')
+            ->where('id', $this->payroll->getKey())
+            ->where('company_id', $this->payroll->company_id)
+            ->whereIn('status', [Payroll::STATUS_RUNNING, Payroll::STATUS_PROCESSED])
+            ->update([
+                'status' => Payroll::STATUS_PROCESSED,
+                'engine_version' => $result->engineVersion,
+                'processed_at' => now(),
+                'processed_employees' => $result->employees,
+                'total_employees' => $employees ?: $result->employees,
+                'failed_reason' => null,
+                'updated_at' => now(),
+            ]);
+
+        $this->payroll->refresh();
 
         $this->postLeaveCardUndertime();
     }
