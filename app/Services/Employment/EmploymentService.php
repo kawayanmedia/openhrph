@@ -45,6 +45,7 @@ class EmploymentService
                 ->firstOrFail();
 
             $existing = Employment::withoutTenant()
+                ->where('company_id', $companyId)
                 ->where('employee_id', $employee->getKey())
                 ->where('status', Employment::STATUS_ACTIVE)
                 ->first();
@@ -111,6 +112,7 @@ class EmploymentService
         return DB::transaction(function () use ($employment, $attributes, $actor, $companyId): EmploymentContract {
             $employment = Employment::withoutTenant()->where('company_id', $companyId)->whereKey($employment->getKey())->firstOrFail();
             $version = (int) EmploymentContract::withoutTenant()
+                ->where('company_id', $companyId)
                 ->where('employment_id', $employment->getKey())
                 ->max('version') + 1;
 
