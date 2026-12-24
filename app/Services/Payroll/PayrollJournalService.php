@@ -72,6 +72,12 @@ class PayrollJournalService
         );
 
         return DB::transaction(function () use ($payroll, $totals, $accounts) {
+            DB::table('payrolls')
+                ->where('id', $payroll->getKey())
+                ->where('company_id', $payroll->company_id)
+                ->lockForUpdate()
+                ->first();
+
             $existing = JournalEntry::query()
                 ->where('company_id', $payroll->company_id)
                 ->where('payroll_id', $payroll->getKey())
@@ -139,6 +145,12 @@ class PayrollJournalService
         }
 
         DB::transaction(function () use ($payroll, $reason): void {
+            DB::table('payrolls')
+                ->where('id', $payroll->getKey())
+                ->where('company_id', $payroll->company_id)
+                ->lockForUpdate()
+                ->first();
+
             $original = JournalEntry::query()
                 ->where('company_id', $payroll->company_id)
                 ->where('payroll_id', $payroll->getKey())
