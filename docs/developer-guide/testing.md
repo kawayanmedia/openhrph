@@ -56,7 +56,7 @@ The Go engine computes pay, so PHP tests cover the contract around it:
 
 `tests/Feature/Admin/PayrollComplianceTest.php` covers the journal entry on approval, its reversal on reopen, and the register and remittance exports.
 
-Two things the PHP suite does not cover: the Go loader (`internal/db/load.go`) against seeded fixtures, and the database-level guarantees (concurrency, rollback, one-run-per-payroll). Treat those as open gaps rather than covered behaviour.
+The PHP suite also runs `tests/Unit/Payroll/EngineParityTest.php`, which replays the shared parity corpus against the PHP computation port. The Go MySQL integration suite adds seeded loader coverage and a failure-injection test proving that payroll details, revisions, YTD totals, and payroll metadata roll back together when the audit write fails. Concurrency and one-run-per-payroll guarantees remain separate follow-up coverage.
 
 Expected values in payroll tests come from the circulars and the Labor Code, not from the code under test, and `docs/payroll-audit/independent_recalc.py` reproduces them independently:
 
@@ -114,7 +114,16 @@ Playwright starts the browser tests against a running application. Start your lo
 make -C payroll-engine test
 ```
 
-The Go tests cover statutory brackets, tax, contributions, and rule edge cases. Add a test whenever you change a rate, threshold, or calculation path.
+The unit suite covers statutory brackets, tax, contributions, and rule edge cases. MySQL integration tests use a dedicated disposable schema and synthetic fixtures; they exercise the production loader queries and verify transaction atomicity under an injected audit-write failure.
+
+To run the integration tests locally, start a disposable MySQL 8.4 database and set its DSN:
+
+```bash
+cd payroll-engine
+PAYROLL_ENGINE_TEST_DSN='root:root@tcp(127.0.0.1:3306)/openhrph_test?parseTime=true&charset=utf8mb4&loc=UTC' go test ./... -count=1
+```
+
+The integration tests create and drop only their named fixture tables and trigger. Never point `PAYROLL_ENGINE_TEST_DSN` at a production or shared development database. Without the variable, the MySQL-only tests are skipped; CI provisions its own MySQL service and sets it automatically.
 
 ## Add a regression test
 
