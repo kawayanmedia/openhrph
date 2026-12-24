@@ -109,3 +109,37 @@ jobs:
 
       - name: Run browser tests
         run: php artisan test --testsuite=Browser
+
+  payroll-mysql-integration:
+    name: Go payroll MySQL integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: openhrph_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: payroll-engine/go.mod
+          cache-dependency-path: payroll-engine/go.sum
+
+      - name: Run Go tests with seeded MySQL integration fixtures
+        working-directory: payroll-engine
+        env:
+          PAYROLL_ENGINE_TEST_DSN: root:root@tcp(127.0.0.1:3306)/openhrph_test?parseTime=true&charset=utf8mb4&loc=UTC
+        run: go test ./... -count=1
