@@ -12,6 +12,7 @@ use App\Services\Employment\EmploymentService;
 use App\Services\Separation\SeparationService;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Validation\ValidationException;
 
 uses(RefreshDatabase::class);
@@ -187,6 +188,36 @@ it('totals the final settlement and re-records into the same row', function () {
         ->and((float) $updated->total_amount)->toBe(10000.0)
         ->and($updated->status)->toBe(FinalSettlement::STATUS_APPROVED)
         ->and(FinalSettlement::query()->where('separation_case_id', $case->id)->count())->toBe(1);
+});
+
+it('rejects service transitions and clearance updates for a foreign tenant case', function () {
+    $otherCompany = Company::factory()->create(['name' => 'Other Employer']);
+    $otherAdmin = User::factory()->forCompany($otherCompany)->create(['owner' => true]);
+
+    $foreignCase = app(TenantContext::class)->run($otherCompany->id, function () use ($otherCompany, $otherAdmin): SeparationCase {
+        $employee = Employee::factory()->create(['company_id' => $otherCompany->id]);
+
+        return $this->service->initiate($employee, [
+            'separation_type' => SeparationCase::TYPE_RESIGNATION,
+            'proposed_effective_date' => '2026-01-15',
+            'reason' => 'Foreign tenant synthetic fixture',
+        ], $otherAdmin);
+    });
+
+    $foreignTask = $foreignCase->clearanceTasks->firstOrFail();
+
+    app(TenantContext::class)->set($this->company->id);
+
+    expect(fn () => $this->service->transition($foreignCase, SeparationCase::STATUS_REVIEW, $this->admin))
+        ->toThrow(ModelNotFoundException::class);
+
+    expect(fn () => $this->service->completeClearanceTask($foreignTask, ClearanceTask::STATUS_COMPLETED, $this->admin))
+        ->toThrow(ModelNotFoundException::class);
+
+    app(TenantContext::class)->run($otherCompany->id, function () use ($foreignCase, $foreignTask): void {
+        expect($foreignCase->fresh()->status)->toBe(SeparationCase::STATUS_INITIATED)
+            ->and($foreignTask->fresh()->status)->toBe(ClearanceTask::STATUS_PENDING);
+    });
 });
 
 it('isolates separation cases and clearance tasks by tenant', function () {
