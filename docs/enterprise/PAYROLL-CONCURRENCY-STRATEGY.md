@@ -84,5 +84,5 @@ Job completion and failure writes are conditional on the expected status. A late
 - The queue worker must be running for payrolls above the inline threshold.
 - A payroll that remains queued needs queue-worker and failed-job investigation; do not manually change its status without reconciling the queue.
 - A payroll stuck in running requires investigation of the worker, engine process, and database transaction before retrying.
-- Do not use direct SQL or the engine CLI to reopen approved/closed payrolls. Use the owner-controlled admin workflow so the journal and timesheet reversals cannot be skipped.
+- The special-pay and annual-adjustment console commands claim newly created runs as `running` with a conditional update before invoking the engine; they finalize/fail only while the run remains in the expected state.\n- Do not use direct SQL or the engine CLI to reopen approved/closed payrolls. Use the owner-controlled admin workflow so the journal and timesheet reversals cannot be skipped.
 - These controls are transaction and state-transition safeguards, not a substitute for MySQL backup/recovery, reconciliation, or payroll release approval.
