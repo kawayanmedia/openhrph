@@ -94,14 +94,39 @@ class PayrollSpecialRun extends Command
             return self::SUCCESS;
         }
 
-        $result = app(EngineManager::class)->engine()->process($payroll);
+        $claimed = DB::table('payrolls')
+            ->where('id', $payroll->getKey())
+            ->where('company_id', $payroll->company_id)
+            ->where('status', Payroll::STATUS_OPEN)
+            ->update([
+                'status' => Payroll::STATUS_RUNNING,
+                'processed_by' => Auth::id(),
+                'updated_at' => now(),
+            ]);
 
-        $payroll->refresh()->forceFill([
-            'status' => Payroll::STATUS_PROCESSED,
-            'engine_version' => $result->engineVersion,
-            'processed_at' => now(),
-            'processed_employees' => $result->employees,
-        ])->save();
+        if ($claimed !== 1) {
+            $this->error('This payroll could not be claimed for processing.');
+
+            return self::FAILURE;
+        }
+
+        try {
+            $result = app(EngineManager::class)->engine()->process($payroll->refresh());
+        } catch (Throwable $exception) {
+            DB::table('payrolls')
+                ->where('id', $payroll->getKey())
+                ->where('company_id', $payroll->company_id)
+                ->where('status', Payroll::STATUS_RUNNING)
+                ->update([
+                    'status' => 'failed',
+                    'failed_reason' => $exception->getMessage(),
+                    'updated_at' => now(),
+                ]);
+
+            $this->error($exception->getMessage());
+
+            return self::FAILURE;
+        }
 
         $this->info(sprintf(
             'Processed %d employee(s): gross ₱%s, deductions ₱%s, net ₱%s.',
