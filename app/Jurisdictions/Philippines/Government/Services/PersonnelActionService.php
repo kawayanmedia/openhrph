@@ -8,6 +8,7 @@ use App\Jurisdictions\Philippines\Government\Models\PlantillaItem;
 use App\Models\Employee;
 use App\Models\User;
 use App\Services\Hr\AuditLogger;
+use App\Support\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -31,6 +32,7 @@ class PersonnelActionService
     {
         return DB::transaction(function () use ($attributes, $actor): PersonnelAction {
             $employee = Employee::withoutTenant()->whereKey($attributes['employee_id'])->firstOrFail();
+            $this->assertTenantAccess((int) $employee->company_id, $actor);
 
             $action = PersonnelAction::create([
                 ...$attributes,
@@ -53,6 +55,7 @@ class PersonnelActionService
     {
         return DB::transaction(function () use ($action, $status, $actor, $attributes): PersonnelAction {
             $action = PersonnelAction::withoutTenant()->whereKey($action->getKey())->lockForUpdate()->firstOrFail();
+            $this->assertTenantAccess((int) $action->company_id, $actor);
 
             if (! $action->canTransitionTo($status)) {
                 throw ValidationException::withMessages([
@@ -86,6 +89,7 @@ class PersonnelActionService
     {
         return DB::transaction(function () use ($action, $actor): PersonnelAction {
             $action = PersonnelAction::withoutTenant()->whereKey($action->getKey())->lockForUpdate()->firstOrFail();
+            $this->assertTenantAccess((int) $action->company_id, $actor);
 
             if (! $action->canTransitionTo(PersonnelAction::STATUS_COMPLETED)) {
                 throw ValidationException::withMessages([
@@ -103,9 +107,9 @@ class PersonnelActionService
 
             $item = $action->target_plantilla_item_id === null
                 ? null
-                : PlantillaItem::query()->find($action->target_plantilla_item_id);
+                : PlantillaItem::query()->where('company_id', $action->company_id)->find($action->target_plantilla_item_id);
 
-            $employee = Employee::withoutTenant()->whereKey($action->employee_id)->firstOrFail();
+            $employee = Employee::withoutTenant()->where('company_id', $action->company_id)->whereKey($action->employee_id)->firstOrFail();
             $currentAppointment = $action->currentAppointment;
 
             $appointment = AppointmentRecord::create([
@@ -142,5 +146,16 @@ class PersonnelActionService
 
             return $action->refresh();
         });
+    }
+
+    private function assertTenantAccess(int $companyId, ?User $actor = null): void
+    {
+        $tenantId = app(TenantContext::class)->id();
+
+        if ($tenantId === null || $tenantId !== $companyId || ($actor !== null && ! $actor->belongsToCompany($companyId))) {
+            throw ValidationException::withMessages([
+                'tenant' => 'The personnel action belongs to a different tenant or the actor is not a member of that tenant.',
+            ]);
+        }
     }
 }
