@@ -263,13 +263,15 @@ it('rejects a second processing request while the first is queued', function () 
     config(['payroll.engine.inline_threshold' => 0]);
     Queue::fake();
 
-    $component = Livewire::test(PayrollRun::class, ['payroll' => $this->payroll])
+    Livewire::test(PayrollRun::class, ['payroll' => $this->payroll])
         ->call('process')
         ->assertSet('status', Payroll::STATUS_QUEUED);
 
     expect($this->payroll->refresh()->status)->toBe(Payroll::STATUS_QUEUED);
 
-    $component->call('process')
+    // A separate Livewire request models the second browser submission.
+    Livewire::test(PayrollRun::class, ['payroll' => $this->payroll])
+        ->call('process')
         ->assertSet('error', 'This payroll is already queued or processing.');
 
     Queue::assertPushed(ProcessPayrollJob::class, 1);
