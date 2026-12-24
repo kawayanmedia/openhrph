@@ -52,10 +52,7 @@ The Go CLI accepts:
 --payroll-id=<id>   required
 --dsn=<dsn>         optional; otherwise DB_* environment variables
 --dry-run           compute and report without writing
---reopen            reopen an approved or closed payroll
---reason=<text>     required with --reopen; recorded in the audit trail
 --actor=<user id>   user id recorded on the audit event
---force             deprecated alias for --reopen; still requires --reason
 --version           print the engine version
 --timeout=<duration> maximum run duration (default 10m)
 ```
