@@ -26,7 +26,7 @@ func integrationDB(t *testing.T) *sql.DB {
 	if err != nil {
 		t.Fatalf("open MySQL test database: %v", err)
 	}
-	database.SetMaxOpenConns(1)
+	database.SetMaxOpenConns(4)
 	database.SetMaxIdleConns(1)
 
 	if err := database.Ping(); err != nil {
