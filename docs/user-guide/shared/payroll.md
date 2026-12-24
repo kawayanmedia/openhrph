@@ -253,7 +253,8 @@ Pag-IBIG, GSIS, BIR, COA register, and Loans. Use **Download all** for the secto
 | --- | --- |
 | **Open** | The payroll exists but has not been processed. |
 | **Draft** | An early state used by some records. Preview and process when ready. |
-| **Queued** | The payroll is waiting for a worker. Do not submit another processing request. |\n| **Running** | A worker has claimed the payroll and the engine is processing it. Wait for it to finish. |
+| **Queued** | The payroll is waiting for a worker. Do not submit another processing request. |
+| **Running** | A worker has claimed the payroll and the engine is processing it. Wait for it to finish. |
 | **Processed** | Details are calculated and ready for review. |
 | **Approved** | The payroll is reviewed and locked. |
 | **Closed** | The payroll is final and no further changes are expected. |
