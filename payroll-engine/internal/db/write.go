@@ -3,7 +3,7 @@ package db
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
+	"encoding/json"\n\t"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -47,12 +47,17 @@ func Write(ctx context.Context, db *sql.DB, run Run, slips []model.Payslip, opti
 	defer func() { _ = tx.Rollback() }()
 
 	status := ""
-	_ = tx.QueryRowContext(ctx,
-		"SELECT COALESCE(status, 'open') FROM payrolls WHERE id = ? AND company_id = ?",
-		run.PayrollID, run.CompanyID).Scan(&status)
+	if err := tx.QueryRowContext(ctx,
+		"SELECT COALESCE(status, 'open') FROM payrolls WHERE id = ? AND company_id = ? FOR UPDATE",
+		run.PayrollID, run.CompanyID).Scan(&status); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return summary, fmt.Errorf("payroll %d was not found for company %d", run.PayrollID, run.CompanyID)
+		}
+		return summary, fmt.Errorf("lock payroll %d: %w", run.PayrollID, err)
+	}
 
-	if (status == "approved" || status == "closed") && !options.AllowReopen {
-		return summary, fmt.Errorf("payroll %d is %s; reopen it with a reason before re-processing", run.PayrollID, status)
+	if status != "running" {
+		return summary, fmt.Errorf("payroll %d cannot be written while its status is %s; claim it for processing first", run.PayrollID, status)
 	}
 
 	// Re-processing must not double count the year-to-date ledger, so first
