@@ -13,7 +13,8 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Throwable;\nuse Illuminate\\Support\\Facades\\DB;
+use Throwable;
+use Illuminate\Support\Facades\DB;
 
 class ProcessPayrollJob implements ShouldQueue
 {
