@@ -58,7 +58,14 @@ class ApproverResolver
 
     public function hasDelegation(int $delegatorId, int $delegateeId): bool
     {
+        $companyId = app(TenantContext::class)->id();
+
+        if ($companyId === null) {
+            return false;
+        }
+
         return WorkflowDelegation::withoutTenant()
+            ->where('company_id', $companyId)
             ->where('delegator_id', $delegatorId)
             ->where('delegatee_id', $delegateeId)
             ->current()
@@ -130,7 +137,15 @@ class ApproverResolver
 
     protected function forUnit(int $unitId): Collection
     {
-        $unit = OrganizationUnit::withoutTenant()->find($unitId);
+        $companyId = app(TenantContext::class)->id();
+
+        if ($companyId === null) {
+            return collect();
+        }
+
+        $unit = OrganizationUnit::withoutTenant()
+            ->where('company_id', $companyId)
+            ->find($unitId);
 
         if ($unit === null) {
             return collect();
@@ -139,6 +154,7 @@ class ApproverResolver
         $unitIds = array_merge([$unit->getKey()], $unit->descendantIds());
 
         $userIds = Employee::withoutTenant()
+            ->where('company_id', $companyId)
             ->whereIn('organization_unit_id', $unitIds)
             ->whereNotNull('user_id')
             ->pluck('user_id')
@@ -183,13 +199,22 @@ class ApproverResolver
 
     protected function userInUnit(User $user, int $unitId): bool
     {
-        $unit = OrganizationUnit::withoutTenant()->find($unitId);
+        $companyId = app(TenantContext::class)->id();
+
+        if ($companyId === null) {
+            return false;
+        }
+
+        $unit = OrganizationUnit::withoutTenant()
+            ->where('company_id', $companyId)
+            ->find($unitId);
 
         if ($unit === null) {
             return false;
         }
 
         $employeeUnitId = Employee::withoutTenant()
+            ->where('company_id', $companyId)
             ->where('user_id', $user->getKey())
             ->value('organization_unit_id');
 
