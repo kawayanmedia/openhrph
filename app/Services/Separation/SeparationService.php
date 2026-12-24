@@ -12,6 +12,8 @@ use App\Models\User;
 use App\Services\Employment\EmploymentService;
 use App\Services\Hr\AuditLogger;
 use App\Services\Organization\PositionAssignmentService;
+use App\Support\Tenancy\TenantContext;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -35,6 +37,12 @@ class SeparationService
      */
     public function initiate(Employee $employee, array $attributes, User $actor): SeparationCase
     {
+        $companyId = app(TenantContext::class)->id();
+
+        if ($companyId === null || (int) $employee->company_id !== $companyId || ! $actor->belongsToCompany($companyId)) {
+            throw new AuthorizationException('Employee and actor must belong to the active tenant.');
+        }
+
         return DB::transaction(function () use ($employee, $attributes, $actor): SeparationCase {
             $case = SeparationCase::create([
                 ...$attributes,
@@ -60,7 +68,14 @@ class SeparationService
     public function transition(SeparationCase $case, string $status, User $actor, array $attributes = []): SeparationCase
     {
         return DB::transaction(function () use ($case, $status, $actor, $attributes): SeparationCase {
+            $companyId = app(TenantContext::class)->id();
+
+            if ($companyId === null || ! $actor->belongsToCompany($companyId)) {
+                throw new AuthorizationException('A tenant context and tenant membership are required.');
+            }
+
             $case = SeparationCase::withoutTenant()
+                ->where('company_id', $companyId)
                 ->whereKey($case->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
@@ -96,6 +111,18 @@ class SeparationService
     public function completeClearanceTask(ClearanceTask $task, string $status, User $actor, array $attributes = []): ClearanceTask
     {
         return DB::transaction(function () use ($task, $status, $actor, $attributes): ClearanceTask {
+            $companyId = app(TenantContext::class)->id();
+
+            if ($companyId === null || ! $actor->belongsToCompany($companyId)) {
+                throw new AuthorizationException('A tenant context and tenant membership are required.');
+            }
+
+            $task = ClearanceTask::withoutTenant()
+                ->where('company_id', $companyId)
+                ->whereKey($task->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
             if (! in_array($status, [ClearanceTask::STATUS_COMPLETED, ClearanceTask::STATUS_WAIVED], true)) {
                 throw ValidationException::withMessages([
                     'status' => 'Unsupported clearance task status.',
@@ -127,11 +154,22 @@ class SeparationService
     public function recordSettlement(SeparationCase $case, array $earnings, array $deductions, User $actor, array $attributes = []): FinalSettlement
     {
         return DB::transaction(function () use ($case, $earnings, $deductions, $actor, $attributes): FinalSettlement {
+            $companyId = app(TenantContext::class)->id();
+
+            if ($companyId === null || (int) $case->company_id !== $companyId || ! $actor->belongsToCompany($companyId)) {
+                throw new AuthorizationException('The separation case and actor must belong to the active tenant.');
+            }
+
+            $case = SeparationCase::withoutTenant()
+                ->where('company_id', $companyId)
+                ->whereKey($case->getKey())
+                ->firstOrFail();
+
             $total = collect($earnings)->sum(fn (array $item) => (float) ($item['amount'] ?? 0))
                 - collect($deductions)->sum(fn (array $item) => (float) ($item['amount'] ?? 0));
 
             $settlement = FinalSettlement::updateOrCreate(
-                ['separation_case_id' => $case->getKey()],
+                ['company_id' => $companyId, 'separation_case_id' => $case->getKey()],
                 [
                     ...$attributes,
                     'company_id' => $case->company_id,
@@ -164,9 +202,13 @@ class SeparationService
             ]);
         }
 
-        $employee = Employee::withoutTenant()->whereKey($case->employee_id)->firstOrFail();
+        $employee = Employee::withoutTenant()
+            ->where('company_id', $case->company_id)
+            ->whereKey($case->employee_id)
+            ->firstOrFail();
 
         $employment = Employment::withoutTenant()
+            ->where('company_id', $case->company_id)
             ->where('employee_id', $employee->getKey())
             ->where('status', Employment::STATUS_ACTIVE)
             ->first();
