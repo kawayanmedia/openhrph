@@ -98,6 +98,12 @@ it('preserves the original journal and posts a balanced reversal when payroll is
         ->and($reversal->memo)->toContain('Correction')
         ->and((int) $reversal->lines()->sum('debit_centavos'))->toBe((int) $original->lines()->sum('credit_centavos'))
         ->and((int) $reversal->lines()->sum('credit_centavos'))->toBe((int) $original->lines()->sum('debit_centavos'));
+
+    $reposted = app(TenantContext::class)->run(1, fn () => app(PayrollJournalService::class)->post($this->payroll));
+
+    expect($reposted->status)->toBe('posted')
+        ->and($reposted->entry_no)->not->toBe($original->entry_no)
+        ->and(JournalEntry::count())->toBe(3);
 });
 
 it('exports the payroll register and remittance reconciliation', function () {
