@@ -7,6 +7,9 @@ use App\Models\PayrollGroup;
 use App\Services\Payroll\Engine\EngineManager;
 use App\Services\Payroll\PayrollAudit;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Throwable;
 use Illuminate\Support\Carbon;
 
 /**
