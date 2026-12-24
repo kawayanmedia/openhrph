@@ -212,7 +212,7 @@ func TestWriteRollsBackDetailsRevisionYTDAndPayrollWhenAuditFails(t *testing.T) 
 	}
 
 	if _, err := database.Exec(`INSERT INTO payrolls (id, company_id, status, gross_amount, net_amount)
-		VALUES (7002, 101, 'processed', 500000, 400000)`); err != nil {
+		VALUES (7002, 101, 'running', 500000, 400000)`); err != nil {
 		t.Fatalf("seed payroll: %v", err)
 	}
 	if _, err := database.Exec(`INSERT INTO payroll_details
@@ -235,7 +235,7 @@ func TestWriteRollsBackDetailsRevisionYTDAndPayrollWhenAuditFails(t *testing.T) 
 	}
 
 	run := Run{
-		PayrollID: 7002, CompanyID: 101, GroupID: 501, Status: "processed",
+		PayrollID: 7002, CompanyID: 101, GroupID: 501, Status: "running",
 		Type: model.RunRegular, PayrollDate: time.Date(2026, 12, 15, 0, 0, 0, 0, time.UTC),
 	}
 	slip := model.Payslip{
