@@ -82,7 +82,7 @@ class ProcessPayrollJob implements ShouldQueue
         DB::table('payrolls')
             ->where('id', $this->payroll->getKey())
             ->where('company_id', $this->payroll->company_id)
-            ->whereIn('status', [Payroll::STATUS_RUNNING, Payroll::STATUS_PROCESSED])
+            ->where('status', Payroll::STATUS_RUNNING)
             ->update([
                 'status' => Payroll::STATUS_PROCESSED,
                 'engine_version' => $result->engineVersion,
