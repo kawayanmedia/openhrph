@@ -34,10 +34,12 @@ Use synthetic tenant Alpha and tenant Beta records to demonstrate that requests 
 | Employee portal document download cannot resolve another tenant's document | `PortalTenantBoundaryTest` | Covered |
 | Employee portal certificate download cannot resolve another tenant's request | `PortalTenantBoundaryTest` | Covered |
 | Employee certificate request listing excludes another employee's requests within the same tenant | `PortalTenantBoundaryTest` | Covered |
+| Attendance ingestion API authenticated with Alpha company key cannot match a Beta employee punch | `AttendanceApiTenantIsolationTest` | Covered |
 | Workflow delegation cannot authorize a task using another tenant's delegation record; same-tenant delegation remains valid | `WorkflowDelegationTenantIsolationTest` plus resolver tenant filters | Covered |
 | Workflow organizational-unit resolution and membership checks constrain unit and employee queries by tenant | `ApproverResolver` source guard | Implemented; targeted adversarial tests remain |
 | Employee portal record reads/writes, endpoint-by-endpoint | No exhaustive synthetic cross-tenant suite identified in this pass | Follow-up validation |
-| API/integration endpoints, including API-key and attendance ingest surfaces | Route/middleware controls exist; no endpoint-wide adversarial matrix evidenced here | Follow-up validation |
+| Attendance ingest by company key: foreign employee match is denied | `AttendanceApiTenantIsolationTest` | Covered for this path |
+| Remaining API/integration endpoints, including device-key flows, Contis, and all endpoints | No endpoint-wide adversarial matrix evidenced here | Follow-up validation |
 | Exports, reports, media/document retrieval, search, cache variants | Existing features are broad; exhaustive endpoint-by-endpoint adversarial proof not established in this pass | Follow-up validation |
 | Payroll actions and generated artifacts across tenant boundary | Payroll feature and model scopes exist; comprehensive adversarial coverage across every payroll endpoint/artifact not established in this pass | Follow-up validation |
 | Static inventory of all reachable `withoutTenant()` / unscoped query usages | Source search is not a complete call-graph authorization audit | Follow-up validation |
