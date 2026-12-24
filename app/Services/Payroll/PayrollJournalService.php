@@ -72,12 +72,29 @@ class PayrollJournalService
         );
 
         return DB::transaction(function () use ($payroll, $totals, $accounts) {
-            $this->clear($payroll);
+            $existing = JournalEntry::query()
+                ->where('company_id', $payroll->company_id)
+                ->where('payroll_id', $payroll->getKey())
+                ->where('status', 'posted')
+                ->orderByDesc('id')
+                ->first();
+
+            if ($existing !== null) {
+                return $existing;
+            }
+
+            $sequence = JournalEntry::query()
+                ->where('company_id', $payroll->company_id)
+                ->where('payroll_id', $payroll->getKey())
+                ->count() + 1;
+            $entryNo = $sequence === 1
+                ? 'PR-'.$payroll->getKey()
+                : 'PR-'.$payroll->getKey().'-'.$sequence;
 
             $entry = JournalEntry::create([
                 'company_id' => $payroll->company_id,
                 'payroll_id' => $payroll->getKey(),
-                'entry_no' => 'PR-'.$payroll->getKey(),
+                'entry_no' => $entryNo,
                 'entry_date' => optional($payroll->payroll_date)->toDateString() ?? now()->toDateString(),
                 'memo' => 'Payroll #'.$payroll->getKey(),
                 'status' => 'posted',
@@ -117,13 +134,61 @@ class PayrollJournalService
 
     public function reverse(Payroll $payroll, string $reason): void
     {
-        if (! Schema::hasTable('journal_entries')) {
+        if (! Schema::hasTable('journal_entries') || ! Schema::hasTable('journal_entry_lines')) {
             return;
         }
 
-        $this->clear($payroll);
+        DB::transaction(function () use ($payroll, $reason): void {
+            $original = JournalEntry::query()
+                ->where('company_id', $payroll->company_id)
+                ->where('payroll_id', $payroll->getKey())
+                ->where('status', 'posted')
+                ->orderByDesc('id')
+                ->lockForUpdate()
+                ->first();
 
-        PayrollAudit::record($payroll, 'journal_reversed', $reason);
+            if ($original === null) {
+                return;
+            }
+
+            $originalLines = JournalEntryLine::query()
+                ->where('journal_entry_id', $original->getKey())
+                ->get();
+
+            $sequence = JournalEntry::query()
+                ->where('company_id', $payroll->company_id)
+                ->where('payroll_id', $payroll->getKey())
+                ->count() + 1;
+
+            $reversal = JournalEntry::create([
+                'company_id' => $payroll->company_id,
+                'payroll_id' => $payroll->getKey(),
+                'entry_no' => 'PR-'.$payroll->getKey().'-R'.$sequence,
+                'entry_date' => now()->toDateString(),
+                'memo' => mb_substr('Reversal of '.$original->entry_no.': '.$reason, 0, 255),
+                'status' => 'reversal',
+                'created_by' => Auth::id(),
+            ]);
+
+            foreach ($originalLines as $line) {
+                JournalEntryLine::create([
+                    'company_id' => $payroll->company_id,
+                    'journal_entry_id' => $reversal->getKey(),
+                    'account_code' => $line->account_code,
+                    'account_name' => $line->account_name,
+                    'description' => $line->description,
+                    'debit_centavos' => $line->credit_centavos,
+                    'credit_centavos' => $line->debit_centavos,
+                ]);
+            }
+
+            $original->forceFill(['status' => 'reversed'])->save();
+
+            PayrollAudit::record($payroll, 'journal_reversed', $reason, [
+                'original_entry_id' => $original->getKey(),
+                'reversal_entry_id' => $reversal->getKey(),
+            ]);
+        });
     }
 
     /**
@@ -134,16 +199,4 @@ class PayrollJournalService
         return (int) $detail->getRawOriginal($column);
     }
 
-    private function clear(Payroll $payroll): void
-    {
-        $ids = JournalEntry::query()
-            ->where('company_id', $payroll->company_id)
-            ->where('payroll_id', $payroll->getKey())
-            ->pluck('id');
-
-        if ($ids->isNotEmpty()) {
-            JournalEntryLine::query()->whereIn('journal_entry_id', $ids)->delete();
-            JournalEntry::query()->whereIn('id', $ids)->delete();
-        }
-    }
 }
