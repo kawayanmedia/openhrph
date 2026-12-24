@@ -10,6 +10,8 @@ use App\Models\ProbationaryReview;
 use App\Models\RegularizationDecision;
 use App\Models\User;
 use App\Services\Hr\AuditLogger;
+use App\Support\Tenancy\TenantContext;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -29,10 +31,21 @@ class EmploymentService
      */
     public function start(Employee $employee, array $attributes, ?User $actor = null): Employment
     {
-        return DB::transaction(function () use ($employee, $attributes, $actor): Employment {
-            $employee = Employee::withoutTenant()->whereKey($employee->getKey())->lockForUpdate()->firstOrFail();
+        $companyId = app(TenantContext::class)->id();
+
+        if ($companyId === null || (int) $employee->company_id !== $companyId || ($actor !== null && ! $actor->belongsToCompany($companyId))) {
+            throw new AuthorizationException('Employee and actor must belong to the active tenant.');
+        }
+
+        return DB::transaction(function () use ($employee, $attributes, $actor, $companyId): Employment {
+            $employee = Employee::withoutTenant()
+                ->where('company_id', $companyId)
+                ->whereKey($employee->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
 
             $existing = Employment::withoutTenant()
+                ->where('company_id', $companyId)
                 ->where('employee_id', $employee->getKey())
                 ->where('status', Employment::STATUS_ACTIVE)
                 ->first();
@@ -94,8 +107,12 @@ class EmploymentService
      */
     public function recordContract(Employment $employment, array $attributes, ?User $actor = null): EmploymentContract
     {
-        return DB::transaction(function () use ($employment, $attributes, $actor): EmploymentContract {
+        $companyId = $this->assertTenantEmployment($employment, $actor);
+
+        return DB::transaction(function () use ($employment, $attributes, $actor, $companyId): EmploymentContract {
+            $employment = Employment::withoutTenant()->where('company_id', $companyId)->whereKey($employment->getKey())->firstOrFail();
             $version = (int) EmploymentContract::withoutTenant()
+                ->where('company_id', $companyId)
                 ->where('employment_id', $employment->getKey())
                 ->max('version') + 1;
 
@@ -124,7 +141,10 @@ class EmploymentService
      */
     public function recordProbationaryReview(Employment $employment, array $attributes, ?User $actor = null): ProbationaryReview
     {
-        return DB::transaction(function () use ($employment, $attributes, $actor): ProbationaryReview {
+        $companyId = $this->assertTenantEmployment($employment, $actor);
+
+        return DB::transaction(function () use ($employment, $attributes, $actor, $companyId): ProbationaryReview {
+            $employment = Employment::withoutTenant()->where('company_id', $companyId)->whereKey($employment->getKey())->firstOrFail();
             $review = ProbationaryReview::create([
                 ...$attributes,
                 'company_id' => $employment->company_id,
@@ -145,8 +165,14 @@ class EmploymentService
      */
     public function decideRegularization(Employment $employment, array $attributes, User $actor): RegularizationDecision
     {
-        return DB::transaction(function () use ($employment, $attributes, $actor): RegularizationDecision {
-            $employment = Employment::withoutTenant()->whereKey($employment->getKey())->lockForUpdate()->firstOrFail();
+        $companyId = $this->assertTenantEmployment($employment, $actor);
+
+        return DB::transaction(function () use ($employment, $attributes, $actor, $companyId): RegularizationDecision {
+            $employment = Employment::withoutTenant()
+                ->where('company_id', $companyId)
+                ->whereKey($employment->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
 
             $decision = $attributes['decision'];
 
@@ -205,8 +231,14 @@ class EmploymentService
 
     public function endEmployment(Employment $employment, string $endDate, ?string $reason = null, ?User $actor = null): Employment
     {
-        return DB::transaction(function () use ($employment, $endDate, $reason, $actor): Employment {
-            $employment = Employment::withoutTenant()->whereKey($employment->getKey())->lockForUpdate()->firstOrFail();
+        $companyId = $this->assertTenantEmployment($employment, $actor);
+
+        return DB::transaction(function () use ($employment, $endDate, $reason, $actor, $companyId): Employment {
+            $employment = Employment::withoutTenant()
+                ->where('company_id', $companyId)
+                ->whereKey($employment->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
 
             $employment->forceFill([
                 'status' => Employment::STATUS_ENDED,
@@ -220,5 +252,16 @@ class EmploymentService
 
             return $employment->refresh();
         });
+    }
+
+    private function assertTenantEmployment(Employment $employment, ?User $actor): int
+    {
+        $companyId = app(TenantContext::class)->id();
+
+        if ($companyId === null || (int) $employment->company_id !== $companyId || ($actor !== null && ! $actor->belongsToCompany($companyId))) {
+            throw new AuthorizationException('Employment and actor must belong to the active tenant.');
+        }
+
+        return $companyId;
     }
 }

@@ -8,6 +8,8 @@ use App\Models\PositionAssignment;
 use App\Models\ReportingRelationship;
 use App\Models\User;
 use App\Services\Hr\AuditLogger;
+use App\Support\Tenancy\TenantContext;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -38,14 +40,21 @@ class PositionAssignmentService
             ]);
         }
 
-        return DB::transaction(function () use ($employee, $attributes, $from, $until, $actor): PositionAssignment {
+        $companyId = app(TenantContext::class)->id();
+
+        if ($companyId === null || (int) $employee->company_id !== $companyId || ($actor !== null && ! $actor->belongsToCompany($companyId))) {
+            throw new AuthorizationException('Employee and actor must belong to the active tenant.');
+        }
+
+        return DB::transaction(function () use ($employee, $attributes, $from, $until, $actor, $companyId): PositionAssignment {
             $employee = Employee::withoutTenant()
+                ->where('company_id', $companyId)
                 ->whereKey($employee->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
 
             $overlapping = PositionAssignment::withoutTenant()
-                ->where('company_id', $employee->company_id)
+                ->where('company_id', $companyId)
                 ->where('employee_id', $employee->getKey())
                 ->where('effective_from', '<=', ($until ?? Carbon::parse('9999-12-31'))->toDateString())
                 ->where(fn ($query) => $query->whereNull('effective_until')
@@ -115,9 +124,23 @@ class PositionAssignmentService
      */
     public function applyCreatedAssignment(PositionAssignment $assignment, ?User $actor = null): PositionAssignment
     {
-        return DB::transaction(function () use ($assignment, $actor): PositionAssignment {
-            $assignment = PositionAssignment::withoutTenant()->whereKey($assignment->getKey())->lockForUpdate()->firstOrFail();
-            $employee = Employee::withoutTenant()->whereKey($assignment->employee_id)->lockForUpdate()->firstOrFail();
+        $companyId = app(TenantContext::class)->id();
+
+        if ($companyId === null || (int) $assignment->company_id !== $companyId || ($actor !== null && ! $actor->belongsToCompany($companyId))) {
+            throw new AuthorizationException('Assignment and actor must belong to the active tenant.');
+        }
+
+        return DB::transaction(function () use ($assignment, $actor, $companyId): PositionAssignment {
+            $assignment = PositionAssignment::withoutTenant()
+                ->where('company_id', $companyId)
+                ->whereKey($assignment->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+            $employee = Employee::withoutTenant()
+                ->where('company_id', $companyId)
+                ->whereKey($assignment->employee_id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
             $from = $assignment->effective_from;
             $until = $assignment->effective_until;
@@ -183,8 +206,15 @@ class PositionAssignmentService
 
     public function end(PositionAssignment $assignment, string $effectiveUntil, ?string $reason = null, ?User $actor = null): PositionAssignment
     {
-        return DB::transaction(function () use ($assignment, $effectiveUntil, $reason, $actor): PositionAssignment {
+        $companyId = app(TenantContext::class)->id();
+
+        if ($companyId === null || (int) $assignment->company_id !== $companyId || ($actor !== null && ! $actor->belongsToCompany($companyId))) {
+            throw new AuthorizationException('Assignment and actor must belong to the active tenant.');
+        }
+
+        return DB::transaction(function () use ($assignment, $effectiveUntil, $reason, $actor, $companyId): PositionAssignment {
             $assignment = PositionAssignment::withoutTenant()
+                ->where('company_id', $companyId)
                 ->whereKey($assignment->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
@@ -229,9 +259,15 @@ class PositionAssignmentService
             ]);
         }
 
+        $companyId = app(TenantContext::class)->id();
+
+        if ($companyId === null || (int) $employee->company_id !== $companyId || (int) $supervisor->company_id !== $companyId) {
+            throw new AuthorizationException('Employee and supervisor must belong to the active tenant.');
+        }
+
         $from = Carbon::parse($attributes['effective_from'] ?? now()->toDateString())->startOfDay();
 
-        return DB::transaction(function () use ($employee, $supervisor, $attributes, $from): ReportingRelationship {
+        return DB::transaction(function () use ($employee, $supervisor, $attributes, $from, $companyId): ReportingRelationship {
             $open = ReportingRelationship::withoutTenant()
                 ->where('company_id', $employee->company_id)
                 ->where('employee_id', $employee->getKey())
@@ -275,7 +311,19 @@ class PositionAssignmentService
      */
     public function applyReportingRelationship(ReportingRelationship $relationship): void
     {
-        DB::transaction(function () use ($relationship): void {
+        $companyId = app(TenantContext::class)->id();
+
+        if ($companyId === null || (int) $relationship->company_id !== $companyId) {
+            throw new AuthorizationException('Reporting relationship must belong to the active tenant.');
+        }
+
+        DB::transaction(function () use ($relationship, $companyId): void {
+            $relationship = ReportingRelationship::withoutTenant()
+                ->where('company_id', $companyId)
+                ->whereKey($relationship->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
             $from = $relationship->effective_from;
 
             ReportingRelationship::withoutTenant()
