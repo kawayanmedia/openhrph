@@ -167,6 +167,9 @@ function seedGenericCountryPayroll(): int
 
 function genericCountryPayroll(int $id): Payroll
 {
+    // The writer only persists payrolls claimed as running, as the queue job does.
+    DB::table('payrolls')->where('id', $id)->update(['status' => 'running']);
+
     return app(TenantContext::class)->run(9, fn (): Payroll => Payroll::findOrFail($id));
 }
 
