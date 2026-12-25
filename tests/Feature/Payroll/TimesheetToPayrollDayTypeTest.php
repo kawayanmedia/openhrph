@@ -74,7 +74,7 @@ function dayTypePayroll(int $id, string $from, string $to, string $payrollDate):
         'id' => $id,
         'company_id' => 9,
         'payroll_group_id' => 1,
-        'status' => 'open',
+        'status' => 'running',
         'cut_off' => 'last_pay',
         'date_from' => $from,
         'date_to' => $to,
