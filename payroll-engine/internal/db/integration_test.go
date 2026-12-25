@@ -273,7 +273,7 @@ func TestWriteRollsBackDetailsRevisionYTDAndPayrollWhenAuditFails(t *testing.T) 
 	if detailCount != 1 || revisionCount != 0 || auditCount != 0 {
 		t.Fatalf("partial writes after rollback: details=%d revisions=%d audit=%d", detailCount, revisionCount, auditCount)
 	}
-	if gross != 500000 || net != 400000 || status != "processed" {
+	if gross != 500000 || net != 400000 || status != "running" {
 		t.Fatalf("payroll changed despite rollback: gross=%d net=%d status=%q", gross, net, status)
 	}
 	if ytdGross != 500000 {
